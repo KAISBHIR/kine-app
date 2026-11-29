@@ -114,6 +114,59 @@ type Key =
   | 'replay.hint'
   | 'replay.play'
   | 'replay.pause'
+  | 'nav.history'
+  | 'history.back'
+  | 'history.title'
+  | 'history.lead'
+  | 'history.emptyTitle'
+  | 'history.emptyLead'
+  | 'history.reps'
+  | 'history.exercises'
+  | 'history.video'
+  | 'history.sessionOne'
+  | 'history.sessionMany'
+  | 'history.thisWeek'
+  | 'history.trendTitle'
+  | 'history.trendUp'
+  | 'history.trendDown'
+  | 'history.trendFlat'
+  | 'history.trendHint'
+  | 'home.lastSession'
+  | 'home.weekOne'
+  | 'home.weekMany'
+  | 'done.saving'
+  | 'done.saved'
+  | 'done.saveFailed'
+  | 'done.stored'
+  | 'done.delete'
+  | 'done.deleteConfirm'
+  | 'done.deleted'
+  | 'replay.position'
+  | 'replay.speed'
+  | 'setup.shoulders'
+  | 'setup.elbows'
+  | 'setup.wrists'
+  | 'setup.hips'
+  | 'setup.knees'
+  | 'setup.ankles'
+  | 'share.title'
+  | 'share.lead'
+  | 'share.image'
+  | 'share.imageMeta'
+  | 'share.clip'
+  | 'share.clipMeta'
+  | 'share.clipPreparing'
+  | 'share.camera'
+  | 'share.cameraMeta'
+  | 'share.text'
+  | 'share.textMeta'
+  | 'share.close'
+  | 'share.downloaded'
+  | 'share.sent'
+  | 'clip.bestRep'
+  | 'img.skeletonOnly'
+  | 'img.smallPrint'
+  | 'voice.missing'
   | 'home.trustPrivate'
   | 'home.trustVoice'
   | 'home.trustPhysio'
@@ -259,9 +312,62 @@ const STRINGS: Record<Locale, Dict> = {
     'done.again': 'Nouvelle séance',
 
     'replay.title': 'Revoir la séance',
-    'replay.hint': 'Rejoue le squelette enregistré — aucune image de vous n’est stockée.',
+    'replay.hint': 'Squelette enregistré — aucune image de vous n’est stockée.',
     'replay.play': 'Lecture',
     'replay.pause': 'Pause',
+    'nav.history': "Mes séances",
+    'history.back': "← Mes séances",
+    'history.title': "Mes séances",
+    'history.lead': "Enregistrées sur ce téléphone uniquement.",
+    'history.emptyTitle': "Aucune séance pour l’instant",
+    'history.emptyLead': "Chaque séance terminée est enregistrée ici, avec vos progrès au fil des jours.",
+    'history.reps': "{n} répétitions",
+    'history.exercises': "{done}/{total} exercices",
+    'history.video': "vidéo",
+    'history.sessionOne': "séance",
+    'history.sessionMany': "séances",
+    'history.thisWeek': "cette semaine",
+    'history.trendTitle': "Qualité du mouvement",
+    'history.trendUp': "+{n} pts depuis le début",
+    'history.trendDown': "−{n} pts depuis le début",
+    'history.trendFlat': "Stable",
+    'history.trendHint': "Votre courbe de progrès apparaîtra dès la deuxième séance.",
+    'home.lastSession': "Dernière séance · {when}",
+    'home.weekOne': "{n} séance cette semaine",
+    'home.weekMany': "{n} séances cette semaine",
+    'done.saving': "Enregistrement…",
+    'done.saved': "Séance enregistrée sur ce téléphone",
+    'done.saveFailed': "Impossible d’enregistrer (navigation privée ?)",
+    'done.stored': "Enregistrée le {date}",
+    'done.delete': "Supprimer cette séance",
+    'done.deleteConfirm': "Supprimer définitivement cette séance de ce téléphone ?",
+    'done.deleted': "Séance supprimée",
+    'replay.position': "Position dans la vidéo",
+    'replay.speed': "Vitesse de lecture",
+    'setup.shoulders': "Épaules",
+    'setup.elbows': "Coudes",
+    'setup.wrists': "Mains",
+    'setup.hips': "Hanches",
+    'setup.knees': "Genoux",
+    'setup.ankles': "Chevilles",
+    'share.title': "Partager avec mon kiné",
+    'share.lead': "Vous choisissez quoi envoyer, et à qui. Rien n’est envoyé automatiquement.",
+    'share.image': "Résumé en image",
+    'share.imageMeta': "Une page claire, prête pour WhatsApp",
+    'share.clip': "Résumé + vidéo du squelette",
+    'share.clipMeta': "Votre meilleure répétition, sans aucune image de vous",
+    'share.clipPreparing': "Préparation de la vidéo… {p} %",
+    'share.camera': "Vidéo de la caméra",
+    'share.cameraMeta': "Enregistrée avec votre accord",
+    'share.text': "Texte seulement",
+    'share.textMeta': "Les chiffres clés, en quelques lignes",
+    'share.close': "Fermer",
+    'share.downloaded': "Fichiers téléchargés — joignez-les à un message pour votre kiné.",
+    'share.sent': "Partagé",
+    'clip.bestRep': "Meilleure répétition",
+    'img.skeletonOnly': "Squelette uniquement — aucune image du patient",
+    'img.smallPrint': "Valeurs indicatives issues de la caméra. Exercices en brouillon, seuils à valider par un kinésithérapeute.",
+    'voice.missing': "Pas de voix installée pour cette langue sur ce téléphone : les consignes s’affichent à l’écran.",
     'home.trustPrivate': 'Aucune vidéo ne quitte votre téléphone',
     'home.trustVoice': 'Guidage vocal à chaque mouvement',
     'home.trustPhysio': 'Résultats prêts pour votre kiné',
@@ -410,6 +516,59 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'إعادة تشغيل الهيكل العظمي المسجَّل — لا تُحفظ أي صورة لك.',
     'replay.play': 'تشغيل',
     'replay.pause': 'إيقاف مؤقت',
+    'nav.history': "جلساتي",
+    'history.back': "→ جلساتي",
+    'history.title': "جلساتي",
+    'history.lead': "محفوظة على هذا الهاتف فقط.",
+    'history.emptyTitle': "لا توجد جلسات بعد",
+    'history.emptyLead': "تُحفظ هنا كل جلسة مكتملة، مع تقدّمك يوماً بعد يوم.",
+    'history.reps': "{n} تكرارات",
+    'history.exercises': "{done}/{total} تمارين",
+    'history.video': "فيديو",
+    'history.sessionOne': "جلسة",
+    'history.sessionMany': "جلسات",
+    'history.thisWeek': "هذا الأسبوع",
+    'history.trendTitle': "جودة الحركة",
+    'history.trendUp': "+{n} نقطة منذ البداية",
+    'history.trendDown': "−{n} نقطة منذ البداية",
+    'history.trendFlat': "مستقرة",
+    'history.trendHint': "سيظهر منحنى تقدّمك ابتداءً من الجلسة الثانية.",
+    'home.lastSession': "آخر جلسة · {when}",
+    'home.weekOne': "{n} جلسة هذا الأسبوع",
+    'home.weekMany': "{n} جلسات هذا الأسبوع",
+    'done.saving': "جارٍ الحفظ…",
+    'done.saved': "تم حفظ الجلسة على هذا الهاتف",
+    'done.saveFailed': "تعذّر الحفظ (تصفّح خاص؟)",
+    'done.stored': "محفوظة بتاريخ {date}",
+    'done.delete': "حذف هذه الجلسة",
+    'done.deleteConfirm': "حذف هذه الجلسة نهائياً من هذا الهاتف؟",
+    'done.deleted': "تم حذف الجلسة",
+    'replay.position': "الموضع في الفيديو",
+    'replay.speed': "سرعة التشغيل",
+    'setup.shoulders': "الكتفان",
+    'setup.elbows': "المرفقان",
+    'setup.wrists': "اليدان",
+    'setup.hips': "الوركان",
+    'setup.knees': "الركبتان",
+    'setup.ankles': "الكاحلان",
+    'share.title': "مشاركة مع أخصائي العلاج",
+    'share.lead': "أنت من يختار ما يُرسَل ولمن. لا يُرسل أي شيء تلقائياً.",
+    'share.image': "ملخص في صورة",
+    'share.imageMeta': "صفحة واضحة، جاهزة لواتساب",
+    'share.clip': "ملخص + فيديو الهيكل",
+    'share.clipMeta': "أفضل تكرار لك، دون أي صورة لك",
+    'share.clipPreparing': "جارٍ تحضير الفيديو… {p}٪",
+    'share.camera': "فيديو الكاميرا",
+    'share.cameraMeta': "مسجّل بموافقتك",
+    'share.text': "نص فقط",
+    'share.textMeta': "الأرقام الأساسية في بضعة أسطر",
+    'share.close': "إغلاق",
+    'share.downloaded': "تم تنزيل الملفات — أرفقها برسالة إلى أخصائي العلاج.",
+    'share.sent': "تمت المشاركة",
+    'clip.bestRep': "أفضل تكرار",
+    'img.skeletonOnly': "الهيكل فقط — دون أي صورة للمريض",
+    'img.smallPrint': "قيم تقريبية من الكاميرا. تمارين في طور المسودة، وحدودها بانتظار مصادقة أخصائي العلاج.",
+    'voice.missing': "لا يوجد صوت مثبّت لهذه اللغة على هذا الهاتف: تظهر التعليمات على الشاشة.",
     'home.trustPrivate': 'لا يغادر أي فيديو هاتفك',
     'home.trustVoice': 'توجيه صوتي في كل حركة',
     'home.trustPhysio': 'نتائج جاهزة لأخصائي العلاج الطبيعي',
@@ -557,6 +716,59 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Replays the recorded skeleton — no image of you is ever stored.',
     'replay.play': 'Play',
     'replay.pause': 'Pause',
+    'nav.history': "My sessions",
+    'history.back': "← My sessions",
+    'history.title': "My sessions",
+    'history.lead': "Saved on this phone only.",
+    'history.emptyTitle': "No sessions yet",
+    'history.emptyLead': "Every finished session is saved here, with your progress over the days.",
+    'history.reps': "{n} repetitions",
+    'history.exercises': "{done}/{total} exercises",
+    'history.video': "video",
+    'history.sessionOne': "session",
+    'history.sessionMany': "sessions",
+    'history.thisWeek': "this week",
+    'history.trendTitle': "Movement quality",
+    'history.trendUp': "+{n} pts since the start",
+    'history.trendDown': "−{n} pts since the start",
+    'history.trendFlat': "Steady",
+    'history.trendHint': "Your progress curve appears from the second session.",
+    'home.lastSession': "Last session · {when}",
+    'home.weekOne': "{n} session this week",
+    'home.weekMany': "{n} sessions this week",
+    'done.saving': "Saving…",
+    'done.saved': "Session saved on this phone",
+    'done.saveFailed': "Could not save (private browsing?)",
+    'done.stored': "Saved on {date}",
+    'done.delete': "Delete this session",
+    'done.deleteConfirm': "Permanently delete this session from this phone?",
+    'done.deleted': "Session deleted",
+    'replay.position': "Playback position",
+    'replay.speed': "Playback speed",
+    'setup.shoulders': "Shoulders",
+    'setup.elbows': "Elbows",
+    'setup.wrists': "Hands",
+    'setup.hips': "Hips",
+    'setup.knees': "Knees",
+    'setup.ankles': "Ankles",
+    'share.title': "Share with my physio",
+    'share.lead': "You choose what to send, and to whom. Nothing is sent automatically.",
+    'share.image': "Summary image",
+    'share.imageMeta': "One clear page, ready for WhatsApp",
+    'share.clip': "Summary + skeleton video",
+    'share.clipMeta': "Your best repetition, with no image of you",
+    'share.clipPreparing': "Preparing the video… {p}%",
+    'share.camera': "Camera video",
+    'share.cameraMeta': "Recorded with your consent",
+    'share.text': "Text only",
+    'share.textMeta': "The key numbers, in a few lines",
+    'share.close': "Close",
+    'share.downloaded': "Files downloaded — attach them to a message for your physio.",
+    'share.sent': "Shared",
+    'clip.bestRep': "Best repetition",
+    'img.skeletonOnly': "Skeleton only — no image of the patient",
+    'img.smallPrint': "Camera estimates. Draft exercises: thresholds pending physiotherapist validation.",
+    'voice.missing': "No voice installed for this language on this phone: instructions are shown on screen.",
     'home.trustPrivate': 'No video ever leaves your phone',
     'home.trustVoice': 'Spoken guidance on every move',
     'home.trustPhysio': 'Results ready for your physio',
@@ -635,6 +847,9 @@ export function applyI18n(root: ParentNode = document): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) {
     const key = el.dataset.i18n as Key;
     el.textContent = t(key);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria as Key));
   }
   for (const el of root.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]')) {
     const key = el.dataset.i18nPlaceholder as Key;

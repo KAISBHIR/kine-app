@@ -1,0 +1,340 @@
+/* BASE — reset, page frame, typography, app bar. */
+
+* {
+  box-sizing: border-box;
+}
+
+/*
+ * min-height, not height, and overflow-x: clip, not hidden. `height: 100%`
+ * plus `overflow-x: hidden` on both html and body turns <body> into its own
+ * scroll box exactly one screen tall: anything below the fold is clipped, and
+ * iOS Safari never collapses its address bar.
+ */
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: clip;
+}
+
+body {
+  background:
+    radial-gradient(900px 500px at 0% -10%, rgba(45, 212, 191, 0.12), transparent 60%),
+    radial-gradient(800px 600px at 110% 110%, rgba(245, 158, 114, 0.09), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[lang="ar"] body {
+  --font-body: "Noto Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-display: "Noto Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/*
+ * Author CSS always wins over the browser's built-in `[hidden]` rule, so any
+ * class that sets `display` would otherwise un-hide an element. This makes
+ * `element.hidden = true` mean hidden, everywhere.
+ */
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+/* --- app bar + prototype notice ----------------------------------------- */
+
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--appbar-bg);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top);
+}
+
+.appbar__inner {
+  max-width: 600px;
+  margin: 0 auto;
+  height: 60px;
+  padding: 0 var(--s5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.appbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.appbar__logo {
+  width: 32px;
+  height: 32px;
+  color: var(--primary);
+  flex: none;
+}
+
+.appbar__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.langswitch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.langswitch__btn {
+  min-width: 40px;
+  height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.langswitch__btn[data-lang="ar"] {
+  font-family: "Noto Sans Arabic", sans-serif;
+  font-size: 17px;
+}
+
+.langswitch__btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.iconbtn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.iconbtn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.iconbtn__sun,
+:root[data-theme="dark"] .iconbtn__moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .iconbtn__sun {
+  display: block;
+}
+
+.notice {
+  max-width: 600px;
+  margin: var(--s3) auto 0;
+  padding: 0 var(--s5);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.notice__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--warn-text);
+}
+
+/* The camera is full screen: no app chrome over the video. */
+body[data-screen="setup"] :is(.appbar, .notice),
+body[data-screen="active"] :is(.appbar, .notice),
+body[data-screen="between"] :is(.appbar, .notice) {
+  display: none;
+}
+
+body[data-screen="setup"],
+body[data-screen="active"],
+body[data-screen="between"] {
+  background: #000;
+}
+
+/* --- page frame ------------------------------------------------------------ */
+
+.page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s5) calc(var(--s8) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: page-in 0.35s var(--ease) both;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 2px;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+.kicker {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.kicker--ok {
+  color: var(--good);
+}
+
+.section-title {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 750;
+}
+
+.back-link {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -6px 0 -10px -4px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.fineprint {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted-2);
+}
+
+.fineprint--center {
+  margin-top: -6px;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .page {
+    padding-top: var(--s8);
+  }
+}
+
+@media (max-width: 420px) {
+  .appbar__inner {
+    padding: 0 var(--s3);
+    gap: 6px;
+  }
+  .appbar__name {
+    font-size: 16px;
+  }
+  .page {
+    padding: var(--s4) var(--s4) calc(28px + env(safe-area-inset-bottom));
+    gap: var(--s4);
+  }
+  .notice {
+    padding: 0 var(--s4);
+  }
+  h1 {
+    font-size: 27px;
+  }
+}
+
+/* Small phones: the brand name gives way to the controls. */
+@media (max-width: 400px) {
+  .appbar__name {
+    display: none;
+  }
+  .langswitch__btn {
+    min-width: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -22,7 +22,7 @@
       "@kine/pose-source/web": ["packages/pose-source/src/web.ts"]
     }
   },
-  "include": ["packages/*/src/**/*", "packages/*/test/**/*", "apps/demo-web/src/**/*"],
+  "include": ["packages/*/src/**/*", "packages/*/test/**/*", "apps/demo-web/src/**/*", "apps/demo-web/test/**/*"],
   // apps/mobile is checked by its own tsconfig (`npm run typecheck -w @kine/mobile`)
   // because it needs Expo's JSX and React Native lib settings.
   "exclude": ["node_modules", "**/dist", "apps/mobile"]

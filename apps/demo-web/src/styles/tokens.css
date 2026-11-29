@@ -1,0 +1,147 @@
+/*
+ * DESIGN TOKENS — the only place colours, type, spacing, radii, shadows and
+ * motion are defined. Components reference these; nothing hardcodes a value
+ * that belongs to the theme.
+ *
+ * Built for older patients on a phone, read by clinic owners:
+ *   - 18 px body text, 56 px primary buttons, 48 px+ every other target
+ *   - every text/background pair >= 4.5:1
+ *   - state is always carried by a word or an icon, never by colour alone
+ *   - calm motion, all of it switched off by prefers-reduced-motion
+ */
+
+@property --ring-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  /* surfaces */
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --surface-2: #f6f9fa;
+  --surface-3: #edf3f4;
+  --border: #e3eaec;
+  --border-strong: #c7d2d7;
+
+  /* text */
+  --text: #0d1b24;
+  --muted: #45555f;
+  --muted-2: #5f6e78;
+
+  /* brand */
+  --primary: #0f766e;
+  --primary-hover: #0b5f59;
+  --primary-soft: #e2f3f0;
+  --primary-ink: #ffffff;
+  --accent: #2dd4bf;
+  --gold: #fcd34d;
+
+  /* states */
+  --good: #15803d;
+  --good-soft: #e6f6ec;
+  --mid: #b45309;
+  --mid-soft: #fff4e0;
+  --low: #b91c1c;
+  --low-soft: #fdecea;
+  --warn-text: #7a4a00;
+  --warn-bg: #fff6e2;
+  --warn-border: #f5dfae;
+
+  /* hero gradient (home, summary, shared image) */
+  --hero: linear-gradient(140deg, #0f766e 0%, #0e6a78 52%, #173f63 100%);
+  --hero-shadow: 0 24px 50px -24px rgba(15, 80, 90, 0.7);
+
+  /* type */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 16.5px;
+  --fs-base: 18px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+  --fs-2xl: 30px;
+
+  /* spacing (4 px grid) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* radii */
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-full: 999px;
+
+  /* elevation */
+  --shadow-sm: 0 1px 2px rgba(13, 27, 36, 0.05);
+  --shadow: 0 1px 2px rgba(13, 27, 36, 0.04), 0 10px 30px -12px rgba(13, 27, 36, 0.14);
+  --shadow-lg: 0 18px 44px -14px rgba(13, 27, 36, 0.35);
+  --glow: 0 14px 30px -12px rgba(15, 118, 110, 0.55);
+
+  /* motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* misc */
+  --appbar-bg: rgba(255, 255, 255, 0.9);
+  --tip-text: #0b4a45;
+  --ill-body: #31505a;
+  --ill-ghost: #a9bcc2;
+  --ill-ground: #c3d0d5;
+  --chart-track: #e6eef0;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1417;
+  --surface: #162025;
+  --surface-2: #1b262c;
+  --surface-3: #213039;
+  --border: #26333a;
+  --border-strong: #3b4a52;
+
+  --text: #edf3f5;
+  --muted: #b2c0c7;
+  --muted-2: #93a2aa;
+
+  --primary: #2cc4b2;
+  --primary-hover: #4dd6c5;
+  --primary-soft: rgba(44, 196, 178, 0.14);
+  --primary-ink: #04211e;
+
+  --good: #4ade80;
+  --good-soft: rgba(74, 222, 128, 0.12);
+  --mid: #fbbf24;
+  --mid-soft: rgba(251, 191, 36, 0.12);
+  --low: #f87171;
+  --low-soft: rgba(248, 113, 113, 0.12);
+  --warn-text: #fbbf57;
+  --warn-bg: rgba(251, 191, 87, 0.1);
+  --warn-border: rgba(251, 191, 87, 0.28);
+
+  --hero: linear-gradient(140deg, #0c5a54 0%, #0d4d5c 52%, #152a45 100%);
+  --hero-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.8);
+
+  --shadow-sm: none;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 30px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 18px 44px -14px rgba(0, 0, 0, 0.7);
+  --glow: 0 14px 30px -14px rgba(44, 196, 178, 0.45);
+
+  --appbar-bg: rgba(14, 20, 23, 0.88);
+  --tip-text: #c9f1eb;
+  --ill-body: #cfe0e4;
+  --ill-ghost: #5d7480;
+  --ill-ground: #3e5058;
+  --chart-track: #26333a;
+
+  color-scheme: dark;
+}

@@ -1,11 +1,13 @@
-import type { Frame } from '@kine/shared';
+import type { Frame, Landmark } from '@kine/shared';
 import { drawSkeleton } from './skeleton';
 
 export interface ReplayOptions {
   /** Landmarks drawn in the accent colour — the limbs that were exercised. */
   highlight?: readonly number[];
-  /** Called on every drawn frame with playback position 0..1. */
-  onProgress?: (ratio: number) => void;
+  /** Called on every drawn frame with the playback position, ms from the start. */
+  onProgress?: (ms: number, durationMs: number) => void;
+  /** Called when playback starts or stops (button labels). */
+  onStateChange?: (playing: boolean) => void;
 }
 
 /**
@@ -13,24 +15,37 @@ export interface ReplayOptions {
  *
  * This is the default way a clinician reviews a session: it reproduces the
  * movement — timing, range, form — without a real image of the patient ever
- * having existed. It is built from the SAME frames the movement engine already
- * processes during the session, so what the clinician sees is exactly what the
- * rep counter saw, not a separate recording that could disagree with it.
+ * having existed. It is built from the SAME frames the movement engine
+ * processed, so what the clinician sees is exactly what the rep counter saw.
+ *
+ * Stored tracks are 15 fps; positions are interpolated between frames so the
+ * playback is smooth at the display's own frame rate.
  */
 export class SkeletonReplay {
   private raf = 0;
-  private startedAt = 0;
-  private cursor = 0;
+  private positionMs = 0;
+  private lastTick = 0;
   private _playing = false;
+  private _speed = 1;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
-    private frames: Frame[],
+    private readonly frames: Frame[],
     private readonly opts: ReplayOptions = {},
-  ) {}
+  ) {
+    this.draw();
+  }
 
   get playing(): boolean {
     return this._playing;
+  }
+
+  get speed(): number {
+    return this._speed;
+  }
+
+  set speed(v: number) {
+    this._speed = v;
   }
 
   get durationMs(): number {
@@ -38,57 +53,86 @@ export class SkeletonReplay {
     return this.frames[this.frames.length - 1]!.t - this.frames[0]!.t;
   }
 
-  setFrames(frames: Frame[]): void {
-    this.frames = frames;
-    this.cursor = 0;
-    this.drawCurrent();
-  }
-
   play(): void {
     if (this._playing || this.frames.length < 2) return;
+    if (this.positionMs >= this.durationMs) this.positionMs = 0;
     this._playing = true;
-    this.startedAt = performance.now() - (this.frames[this.cursor]!.t - this.frames[0]!.t);
-    this.tick();
+    this.lastTick = performance.now();
+    this.opts.onStateChange?.(true);
+    this.raf = requestAnimationFrame(this.tick);
   }
 
   pause(): void {
+    if (!this._playing) return;
     this._playing = false;
-    if (this.raf) cancelAnimationFrame(this.raf);
+    cancelAnimationFrame(this.raf);
+    this.opts.onStateChange?.(false);
   }
 
-  private tick = (): void => {
-    if (!this._playing) return;
-    const base = this.frames[0]!.t;
-    const elapsed = performance.now() - this.startedAt;
+  toggle(): void {
+    if (this._playing) this.pause();
+    else this.play();
+  }
 
-    while (this.cursor < this.frames.length - 1 && this.frames[this.cursor]!.t - base <= elapsed) {
-      this.cursor++;
-    }
-
-    this.drawCurrent();
-
-    if (this.cursor >= this.frames.length - 1) {
-      // Loop rather than stop dead — a still final frame reads as frozen/broken.
-      this.cursor = 0;
-      this.startedAt = performance.now();
-    }
-
-    this.raf = requestAnimationFrame(this.tick);
-  };
-
-  private drawCurrent(): void {
-    const frame = this.frames[this.cursor];
-    if (!frame) return;
-    drawSkeleton(this.ctx, frame.landmarks, { highlight: this.opts.highlight ?? [] });
-    const total = this.durationMs;
-    if (this.opts.onProgress && total > 0) {
-      this.opts.onProgress((frame.t - this.frames[0]!.t) / total);
-    }
+  /** Jump to a position, 0..1 of the duration. */
+  seek(ratio: number): void {
+    this.positionMs = Math.min(Math.max(ratio, 0), 1) * this.durationMs;
+    this.draw();
   }
 
   destroy(): void {
-    this.pause();
+    this._playing = false;
+    cancelAnimationFrame(this.raf);
   }
+
+  private tick = (now: number): void => {
+    if (!this._playing) return;
+    this.positionMs += (now - this.lastTick) * this._speed;
+    this.lastTick = now;
+    if (this.positionMs >= this.durationMs) {
+      // Loop rather than stop dead — a still final frame reads as frozen.
+      this.positionMs = 0;
+    }
+    this.draw();
+    this.raf = requestAnimationFrame(this.tick);
+  };
+
+  private draw(): void {
+    const lms = landmarksAt(this.frames, this.frames[0] ? this.frames[0].t + this.positionMs : 0);
+    if (!lms) return;
+    drawSkeleton(this.ctx, lms, { highlight: this.opts.highlight ?? [] });
+    this.opts.onProgress?.(this.positionMs, this.durationMs);
+  }
+}
+
+/** Landmarks at time t, linearly interpolated between the two nearest frames. */
+export function landmarksAt(frames: Frame[], t: number): Landmark[] | null {
+  if (frames.length === 0) return null;
+  if (t <= frames[0]!.t) return frames[0]!.landmarks;
+  const last = frames[frames.length - 1]!;
+  if (t >= last.t) return last.landmarks;
+
+  let lo = 0;
+  let hi = frames.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid]!.t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = frames[lo]!;
+  const b = frames[hi]!;
+  const k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+  return a.landmarks.map((p, i) => {
+    const q = b.landmarks[i];
+    if (!p || !q) return p;
+    return {
+      x: p.x + (q.x - p.x) * k,
+      y: p.y + (q.y - p.y) * k,
+      z: 0,
+      // The weaker of the two: never draw a limb that either frame lost.
+      visibility: Math.min(p.visibility, q.visibility),
+    };
+  });
 }
 
 /**
@@ -142,3 +186,6 @@ export function fitFramesToBody(
     ),
   }));
 }
+
+/** Landmark indices of both arms — what the arm exercises highlight. */
+export const ARM_INDICES = [11, 12, 13, 14, 15, 16] as const;
