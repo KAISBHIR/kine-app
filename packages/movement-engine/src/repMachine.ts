@@ -1,4 +1,4 @@
-import type { EnginePhase } from '@kine/shared';
+import type { EnginePhase, RejectReason } from '@kine/shared';
 import { repDirection, type ExerciseDefinition, type RepDirection } from './definition';
 
 export interface CompletedRep {
@@ -13,11 +13,19 @@ export interface PartialAttempt {
   shortfallDeg: number;
 }
 
+/** The target WAS reached, but the movement could not be counted. */
+export interface RejectedAttempt {
+  reason: RejectReason;
+  peakDeg: number;
+  durationMs: number;
+}
+
 export interface RepMachineOutput {
   phase: EnginePhase;
   phaseChanged: boolean;
   rep?: CompletedRep;
   partial?: PartialAttempt;
+  rejected?: RejectedAttempt;
 }
 
 /** A partial attempt is only reported if the patient genuinely tried to move. */
@@ -72,6 +80,7 @@ export class RepMachine {
     const before = this.phase;
     let rep: CompletedRep | undefined;
     let partial: PartialAttempt | undefined;
+    let rejected: RejectedAttempt | undefined;
 
     // Dwell time in the target zone ACCUMULATES across brief dips below the
     // threshold. Requiring it to be continuous looks equivalent and is not:
@@ -102,7 +111,19 @@ export class RepMachine {
         if (p >= this.enterP) {
           this.phase = 'hold';
         } else if (p <= this.exitP) {
-          partial = this.buildPartial();
+          // Back at the start without a counted rep. If the target was
+          // reached on the way, the problem was speed or the missing pause —
+          // never range, so it must not be reported as a partial.
+          if (this.peakP >= this.enterP) {
+            const durationMs = t - this.repStartT;
+            rejected = {
+              reason: durationMs < this.def.rep.minDurationMs ? 'tooFast' : 'noHold',
+              peakDeg: this.fromProgress(this.peakP),
+              durationMs,
+            };
+          } else {
+            partial = this.buildPartial();
+          }
           this.phase = 'ready';
         } else if (t - this.repStartT > this.def.rep.maxDurationMs) {
           this.phase = 'ready';
@@ -134,6 +155,8 @@ export class RepMachine {
               durationMs,
               startedAt: this.repStartT,
             };
+          } else if (durationMs < this.def.rep.minDurationMs) {
+            rejected = { reason: 'tooFast', peakDeg: this.fromProgress(this.peakP), durationMs };
           }
           this.phase = 'ready';
         } else if (t - this.repStartT > this.def.rep.maxDurationMs) {
@@ -145,6 +168,7 @@ export class RepMachine {
     const out: RepMachineOutput = { phase: this.phase, phaseChanged: this.phase !== before };
     if (rep) out.rep = rep;
     if (partial) out.partial = partial;
+    if (rejected) out.rejected = rejected;
     return out;
   }
 

@@ -2,7 +2,7 @@
   "id": "seated_shoulder_abduction",
   "version": 1,
   "nameKey": "exercise.seated_shoulder_abduction",
-  "notes": "PLACEHOLDER THRESHOLDS - NOT CLINICALLY VALIDATED. Seated, facing the phone: abduction happens in the image plane, so the 2D shoulder angle (hip-shoulder-elbow) tracks it well. Arms hang at ~5-15 deg; shoulder height is ~90 deg. Wrist is deliberately not required so a framing that crops the hands still counts. exitDeg is 40 (not lower) because a trunk lean adds directly to the resting shoulder angle: at a 25 deg lean, hanging arms already read ~35 deg.",
+  "notes": "PLACEHOLDER THRESHOLDS - NOT CLINICALLY VALIDATED. Seated, facing the phone: abduction happens in the image plane, so the 2D shoulder angle (hip-shoulder-elbow) tracks it well. side=either: one arm (the operated shoulder), the other, alternating or both count, once per movement. The hip is NOT required: when it is hidden (table, cropped frame) the angle is measured against the vertical instead. Arms hang at ~5-15 deg; shoulder height is ~90 deg. exitDeg is 40 because a trunk lean adds directly to the resting shoulder angle.",
   "clinical": {
     "status": "draft"
   },
@@ -14,10 +14,9 @@
   },
   "requiredParts": [
     "shoulder",
-    "elbow",
-    "hip"
+    "elbow"
   ],
-  "side": "auto",
+  "side": "either",
   "signal": {
     "type": "jointAngle",
     "joint": "shoulder"
@@ -26,7 +25,7 @@
     "enterDeg": 70,
     "exitDeg": 40,
     "minHoldMs": 300,
-    "minDurationMs": 1200,
+    "minDurationMs": 1000,
     "maxDurationMs": 12000
   },
   "rom": {
@@ -47,6 +46,17 @@
       "severity": "info",
       "debounceMs": 800,
       "cooldownMs": 8000
+    },
+    {
+      "id": "arms_uneven",
+      "type": "symmetry",
+      "joint": "shoulder",
+      "activeDeg": 45,
+      "maxDiffDeg": 25,
+      "cueKey": "cue.raise_arms_evenly",
+      "severity": "info",
+      "debounceMs": 700,
+      "cooldownMs": 15000
     }
   ],
   "safety": {

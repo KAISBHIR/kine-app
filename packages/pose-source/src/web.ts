@@ -12,10 +12,23 @@ export const DEFAULT_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-
  * for a live demo: a pitch that depends on someone else's CDN over conference
  * wifi is a pitch that fails in front of the audience.
  */
-export const DEFAULT_MODEL_PATH = '/models/pose_landmarker_lite.task';
+export const MODEL_PATHS = {
+  /** Default: noticeably steadier elbows and wrists than lite, still real-time on phones. */
+  full: '/models/pose_landmarker_full.task',
+  /** Fallback for weak devices, or when the full model fails to load. */
+  lite: '/models/pose_landmarker_lite.task',
+} as const;
+
+export type PoseModel = keyof typeof MODEL_PATHS;
+
+/** @deprecated use MODEL_PATHS. Kept for callers that pin a path. */
+export const DEFAULT_MODEL_PATH = MODEL_PATHS.full;
 
 export interface WebPoseSourceOptions {
   video: HTMLVideoElement;
+  /** Which model to try first. Falls back to lite if it cannot load. Default full. */
+  model?: PoseModel;
+  /** Explicit path; overrides `model` and disables the fallback. */
   modelAssetPath?: string;
   wasmBase?: string;
   delegate?: 'GPU' | 'CPU';
@@ -33,6 +46,7 @@ export class WebPoseSource extends BasePoseSource {
   private lastVideoTime = -1;
   private visibilityReported = false;
   private visibilityChecked = false;
+  private loaded: { model: string; delegate: 'GPU' | 'CPU' } | null = null;
 
   constructor(private readonly opts: WebPoseSourceOptions) {
     super();
@@ -41,6 +55,11 @@ export class WebPoseSource extends BasePoseSource {
   /** True once we have determined whether the model reports real visibility. */
   get modelReportsVisibility(): boolean {
     return this.visibilityReported;
+  }
+
+  /** Which model and delegate actually loaded — for the debug panel. */
+  get loadedModel(): { model: string; delegate: 'GPU' | 'CPU' } | null {
+    return this.loaded;
   }
 
   /**
@@ -75,18 +94,50 @@ export class WebPoseSource extends BasePoseSource {
       this.opts.wasmBase ?? DEFAULT_WASM_BASE,
     );
 
-    this.landmarker = await PoseLandmarker.createFromOptions(fileset, {
-      baseOptions: {
-        modelAssetPath: this.opts.modelAssetPath ?? DEFAULT_MODEL_PATH,
-        delegate: this.opts.delegate ?? 'GPU',
-      },
-      runningMode: 'VIDEO',
-      numPoses: 1,
-    });
+    this.landmarker = await this.createLandmarker(fileset);
 
     this.startedAt = performance.now();
     this.running = true;
     this.loop();
+  }
+
+  /**
+   * Tries the preferred model on the GPU, then on the CPU, then the lite
+   * model. Some Android GPUs fail to initialise the WebGL delegate, and a
+   * patient must never be left looking at "camera error" because of it.
+   */
+  private async createLandmarker(
+    fileset: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>>,
+  ): Promise<PoseLandmarker> {
+    const models: string[] = this.opts.modelAssetPath
+      ? [this.opts.modelAssetPath]
+      : (this.opts.model ?? 'full') === 'full'
+        ? [MODEL_PATHS.full, MODEL_PATHS.lite]
+        : [MODEL_PATHS.lite];
+    const delegates: Array<'GPU' | 'CPU'> =
+      (this.opts.delegate ?? 'GPU') === 'GPU' ? ['GPU', 'CPU'] : ['CPU'];
+
+    let lastError: unknown = null;
+    for (const model of models) {
+      for (const delegate of delegates) {
+        try {
+          const lm = await PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: model, delegate },
+            runningMode: 'VIDEO',
+            numPoses: 1,
+            minPoseDetectionConfidence: 0.5,
+            minPosePresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5,
+          });
+          this.loaded = { model: model.split('/').pop() ?? model, delegate };
+          return lm;
+        } catch (e) {
+          lastError = e;
+          console.warn(`[WebPoseSource] ${model} on ${delegate} failed`, e);
+        }
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error('Pose model failed to load');
   }
 
   stop(): void {

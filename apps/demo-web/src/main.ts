@@ -3,12 +3,15 @@ import {
   exerciseName,
   landmarkIndex,
   say,
+  type BodyPart,
   type EngineEvent,
   type Frame,
   type Locale,
+  type Side,
 } from '@kine/shared';
 import {
   ExerciseSession,
+  PoseSmoother,
   applySuggestion,
   calibrate,
   computeSignal,
@@ -20,8 +23,8 @@ import { getExercise, listExercises } from '@kine/exercise-library';
 import { LandmarkRecorder, MockPoseSource } from '@kine/pose-source';
 import { cleanReps, generateSeatedArmSequence } from '@kine/movement-engine';
 import { exerciseIllustration } from './illustrations';
-import { WebPoseSource } from '@kine/pose-source/web';
-import { drawSkeleton, fitOverlay } from './skeleton';
+import { WebPoseSource, type PoseModel } from '@kine/pose-source/web';
+import { buildGauge, drawSkeleton, fitOverlay } from './skeleton';
 import { WebSpeechVoice } from './voice';
 import { downloadFixture } from './recorder';
 import { applyI18n, getLocale, loadStoredLocale, setLocale, t } from './i18n';
@@ -38,7 +41,7 @@ import {
   type Prescriber,
   type RehabArea,
 } from './profile';
-import { SkeletonReplay } from './replay';
+import { SkeletonReplay, fitFramesToBody } from './replay';
 import {
   SessionVideoRecorder,
   shareOrDownloadVideo,
@@ -114,6 +117,15 @@ const els = {
   status: must<HTMLElement>('status'),
   statusText: must<HTMLElement>('status-text'),
   cue: must<HTMLElement>('cue'),
+  cueText: must<HTMLElement>('cue-text'),
+  hudDots: must<HTMLElement>('hud-dots'),
+  ringWrap: must<HTMLElement>('ring-wrap'),
+  doneDate: must<HTMLElement>('done-date'),
+  qringProgress: must<SVGCircleElement>('qring-progress'),
+  sumExdone: must<HTMLElement>('sum-exdone'),
+  btnShare: must<HTMLButtonElement>('btn-share'),
+  shareToast: must<HTMLElement>('share-toast'),
+  replayProgress: must<HTMLElement>('replay-progress'),
   debug: must<HTMLElement>('debug'),
 
   homeError: must<HTMLElement>('home-error'),
@@ -175,8 +187,22 @@ let source: WebPoseSource | MockPoseSource | null = null;
  */
 const MOCK_POSE = new URLSearchParams(location.search).has('mock');
 
+/** `?model=lite` forces the light pose model (very old phones). Default: full. */
+const POSE_MODEL: PoseModel =
+  new URLSearchParams(location.search).get('model') === 'lite' ? 'lite' : 'full';
+
+/**
+ * The skeleton drawn on screen is lightly smoothed so it looks calm rather
+ * than jittery. The high beta keeps it from trailing behind a moving arm. The
+ * engine smooths separately; this only affects what the patient sees.
+ */
+let displaySmoother = new PoseSmoother({ minCutoff: 1.0, beta: 8, dCutoff: 1.0 });
+
 function createSource(): WebPoseSource | MockPoseSource {
-  if (!MOCK_POSE) return new WebPoseSource({ video: els.video, facingMode: 'user' });
+  displaySmoother = new PoseSmoother({ minCutoff: 1.0, beta: 8, dCutoff: 1.0 });
+  if (!MOCK_POSE) {
+    return new WebPoseSource({ video: els.video, facingMode: 'user', model: POSE_MODEL });
+  }
   return new MockPoseSource({ frames: mockFrames(def), speed: 6, loop: true });
 }
 
@@ -275,6 +301,8 @@ let calibratedJson = '';
  * default, privacy-preserving way a clinician can review what happened.
  */
 let sessionFrames: Frame[] = [];
+/** Width / height of the camera image the landmarks are normalised to. */
+let cameraAspect = 4 / 3;
 let replay: SkeletonReplay | null = null;
 
 /** Set at the start of a session from the consent checkbox on Home. */
@@ -484,6 +512,7 @@ els.btnCalibrate.addEventListener('click', () => {
 });
 els.btnStop.addEventListener('click', () => finish());
 els.btnAgain.addEventListener('click', () => goHome());
+els.btnShare.addEventListener('click', () => void shareSummary());
 els.btnCalAgain.addEventListener('click', () => showScreen('idle'));
 els.btnDebug.addEventListener('click', () => {
   debugVisible = !debugVisible;
@@ -537,6 +566,9 @@ async function begin(nextMode: Mode): Promise<void> {
   try {
     await source.start();
     fitOverlay(els.video, els.overlay);
+    if (els.video.videoWidth && els.video.videoHeight) {
+      cameraAspect = els.video.videoWidth / els.video.videoHeight;
+    }
     speak(def.camera.setupCueKey);
     // The pose source only emits a frame once it finds a body. Without this,
     // someone standing too close or off to the side sees "Getting ready…"
@@ -582,7 +614,19 @@ function loadExercise(index: number): void {
       ? `${t('session.exerciseOf', { n: index + 1, total: program.length })} · ${name}`
       : name;
   els.btnSkip.hidden = !(mode === 'session' && index < program.length - 1);
+  renderDots();
   hideCue();
+}
+
+/** One dot per exercise in the run: done, current, still to come. */
+function renderDots(): void {
+  els.hudDots.innerHTML = '';
+  els.hudDots.hidden = mode !== 'session' || program.length < 2;
+  for (let i = 0; i < program.length; i++) {
+    const dot = document.createElement('span');
+    dot.className = `hud-dots__dot${i < programIndex ? ' is-done' : i === programIndex ? ' is-current' : ''}`;
+    els.hudDots.append(dot);
+  }
 }
 
 /**
@@ -663,8 +707,15 @@ function onFrame(frame: Frame): void {
   recorder.push(frame);
 
   fitOverlay(els.video, els.overlay);
-  drawSkeleton(ctx, frame.landmarks, {
-    highlight: trackedLimbIndices(),
+  const shown = displaySmoother.smooth(frame);
+  const moving = movingSide();
+  drawSkeleton(ctx, shown.landmarks, {
+    highlight: limbIndices(followedSides()),
+    active: moving ? limbIndices([moving]) : [],
+    gauge:
+      moving && stage === 'active' && mode === 'session' && showsAngle(def)
+        ? buildGauge(shown, def, moving, els.overlay)
+        : null,
     degraded: !trackingOk,
   });
 
@@ -724,6 +775,10 @@ function handleEvent(ev: EngineEvent): void {
   switch (ev.kind) {
     case 'rep': {
       els.repDone.textContent = String(ev.index);
+      // A small "pop" on every counted rep: the patient sees it registered.
+      els.ringWrap.classList.remove('is-bump');
+      void els.ringWrap.offsetWidth;
+      els.ringWrap.classList.add('is-bump');
       if (ev.index <= 15) voice.say(countWord(ev.index, getLocale()), 'count');
       if (ev.index >= targetReps) completeExercise();
       break;
@@ -734,6 +789,16 @@ function handleEvent(ev: EngineEvent): void {
       if (now - lastPartialCueAt < PARTIAL_CUE_COOLDOWN_MS) break;
       lastPartialCueAt = now;
       showCue(partialCueKey(def));
+      break;
+    }
+
+    // The patient reached the target but it could not be counted. Say why —
+    // a silent miss feels like the app is broken.
+    case 'rejectedRep': {
+      const now = performance.now();
+      if (now - lastPartialCueAt < PARTIAL_CUE_COOLDOWN_MS) break;
+      lastPartialCueAt = now;
+      showCue(ev.reason === 'tooFast' ? 'cue.slow_down' : 'cue.hold_top');
       break;
     }
 
@@ -809,52 +874,217 @@ function renderSummary(): void {
     ratedReps += r.summary.reps;
   }
   const quality = ratedReps ? Math.round(qualitySum / ratedReps) : null;
+  const exercisesDone = done.filter((r) => r.summary.reps > 0).length;
 
   els.doneTitle.textContent = t(totalReps > 0 ? 'done.title' : 'done.titleNone');
+  els.doneDate.textContent = new Date().toLocaleDateString(getLocale() === 'ar' ? 'ar' : getLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
   els.sumReps.textContent = String(totalReps);
   els.sumQuality.textContent = quality === null ? '—' : `${quality}%`;
   els.sumDuration.textContent = formatDuration(totalMs);
+  els.sumExdone.textContent = `${exercisesDone}/${program.length}`;
+  els.qringProgress.style.setProperty('--q', String((quality ?? 0) / 100));
 
-  // One row per exercise in the programme, including ones never reached, so
+  // One card per exercise in the programme, including ones never reached, so
   // the patient (and clinician) sees the whole plan against what was done.
   els.sumExercises.innerHTML = '';
   for (let i = 0; i < program.length; i++) {
-    const item = program[i]!;
-    const s = results[i]?.summary;
-    const li = document.createElement('li');
-    li.className = 'result-list__item';
-    const name = document.createElement('span');
-    name.className = 'result-list__name';
-    name.textContent = exerciseName(getExercise(item.exerciseId).nameKey, getLocale());
-    const meta = document.createElement('span');
-    meta.className = 'result-list__meta';
-
-    if (!s || (s.reps === 0 && s.durationMs === 0)) {
-      meta.textContent = t('done.notDone');
-      li.classList.add('result-list__item--muted');
-    } else {
-      const parts = [`${s.reps}/${item.targetReps} ${t('done.repsShort')}`];
-      if (s.quality !== null) parts.push(`${t('done.quality')} ${s.quality}%`);
-      if (s.bestPeakDeg !== null && showsAngle(getExercise(item.exerciseId))) {
-        parts.push(`~${Math.round(s.bestPeakDeg)}°`);
-      }
-      meta.textContent = parts.join(' · ');
-    }
-    li.append(name, meta);
-    els.sumExercises.append(li);
+    els.sumExercises.append(exerciseResultCard(program[i]!, results[i]?.summary ?? null));
   }
 
-  const cueCounts = new Map<string, number>();
+  renderCorrections(done);
+}
+
+function exerciseResultCard(item: ProgramItem, s: Summary | null): HTMLLIElement {
+  const exDef = getExercise(item.exerciseId);
+  const li = document.createElement('li');
+  li.className = 'exr';
+
+  const head = document.createElement('div');
+  head.className = 'exr__head';
+  const illus = document.createElement('span');
+  illus.className = 'illus';
+  illus.innerHTML = exerciseIllustration(item.exerciseId);
+  const text = document.createElement('div');
+  text.className = 'exr__text';
+  const name = document.createElement('p');
+  name.className = 'exr__name';
+  name.textContent = exerciseName(exDef.nameKey, getLocale());
+  const meta = document.createElement('p');
+  meta.className = 'exr__meta';
+  text.append(name, meta);
+  head.append(illus, text);
+  li.append(head);
+
+  if (!s || (s.reps === 0 && s.durationMs === 0)) {
+    meta.textContent = t('done.notDone');
+    li.classList.add('exr--muted');
+    return li;
+  }
+
+  meta.textContent = `${s.reps}/${item.targetReps} ${t('done.repsShort')}`;
+  if (s.quality !== null) {
+    const q = document.createElement('span');
+    q.className = `exr__q ${s.quality >= 75 ? 'is-good' : s.quality >= 50 ? 'is-mid' : 'is-low'}`;
+    q.textContent = `${s.quality}%`;
+    head.append(q);
+  }
+
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const fill = document.createElement('span');
+  fill.style.setProperty('--p', String(Math.min(1, s.reps / item.targetReps)));
+  bar.append(fill);
+  li.append(bar);
+
+  const chips: string[] = [];
+  if (s.bestPeakDeg !== null && showsAngle(exDef)) chips.push(`~${Math.round(s.bestPeakDeg)}°`);
+  const left = s.perSide.left?.reps ?? 0;
+  const right = s.perSide.right?.reps ?? 0;
+  if (exDef.side === 'either' && (left || right)) {
+    chips.push(`${t('done.leftArm')} · ${left}`, `${t('done.rightArm')} · ${right}`);
+  }
+  if (chips.length) {
+    const row = document.createElement('div');
+    row.className = 'exr__chips';
+    for (const c of chips) {
+      const chip = document.createElement('span');
+      chip.className = 'tag';
+      chip.textContent = c;
+      row.append(chip);
+    }
+    li.append(row);
+  }
+
+  if (s.repLog.length > 0) li.append(repChart(exDef, s));
+  return li;
+}
+
+/**
+ * One bar per counted rep. Range of motion against the goal line where the
+ * camera angle is meaningful; rep quality otherwise (front-view elbow bends).
+ */
+function repChart(exDef: ExerciseDefinition, s: Summary): HTMLElement {
+  const wrap = document.createElement('figure');
+  wrap.className = 'repchart';
+  const byAngle = showsAngle(exDef) && exDef.rep.enterDeg > exDef.rep.exitDeg;
+
+  const values = s.repLog.map((r) => (byAngle ? r.peakDeg : r.quality));
+  // Quality charts: 80% is a well-executed rep; the axis still runs to 100.
+  const goal = byAngle ? exDef.rom.goalPeakDeg : 80;
+  const okFrom = byAngle ? exDef.rom.minAcceptablePeakDeg : 60;
+  const top = byAngle ? Math.max(goal * 1.12, ...values) : 100;
+
+  const W = 300;
+  const H = 86;
+  const gap = 4;
+  const n = values.length;
+  const bw = Math.min(26, (W - gap * (n - 1)) / n);
+  const total = n * bw + (n - 1) * gap;
+  const x0 = (W - total) / 2;
+  const goalY = H - (goal / top) * H;
+
+  const bars = values
+    .map((v, i) => {
+      const h = Math.max(4, (v / top) * H);
+      const cls = v >= goal ? 'is-good' : v >= okFrom ? 'is-mid' : 'is-low';
+      return `<rect class="${cls}" x="${(x0 + i * (bw + gap)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6, bw / 2).toFixed(1)}" style="--i:${i}" />`;
+    })
+    .join('');
+
+  wrap.innerHTML =
+    `<svg viewBox="0 0 ${W} ${H + 2}" preserveAspectRatio="none" aria-hidden="true">` +
+    `<line class="repchart__goal" x1="0" x2="${W}" y1="${goalY.toFixed(1)}" y2="${goalY.toFixed(1)}" />${bars}</svg>` +
+    `<figcaption><span>${escapeHtml(t(byAngle ? 'done.romChart' : 'done.qualityChart'))}</span>` +
+    `<span class="repchart__legend">— ${escapeHtml(t('done.goal'))} ${goal}${byAngle ? '°' : '%'}</span></figcaption>`;
+  return wrap;
+}
+
+function renderCorrections(done: Array<{ def: ExerciseDefinition; summary: Summary }>): void {
+  const counts = new Map<string, number>();
+  let tooFast = 0;
   for (const r of done) {
     for (const [id, n] of Object.entries(r.summary.cues)) {
       const label = cueLabel(r.def, id);
-      cueCounts.set(label, (cueCounts.get(label) ?? 0) + n);
+      counts.set(label, (counts.get(label) ?? 0) + n);
     }
+    tooFast += r.summary.rejectedReps;
   }
-  els.sumCues.innerHTML = cueCounts.size
-    ? `<b>${escapeHtml(t('done.cuesTitle'))}</b><br />` +
-      [...cueCounts].map(([label, n]) => `${escapeHtml(label)} × ${n}`).join('<br />')
-    : '';
+  if (tooFast > 0) counts.set(t('done.tooFast'), tooFast);
+
+  const totalReps = done.reduce((sum, r) => sum + r.summary.reps, 0);
+  if (totalReps === 0 && counts.size === 0) {
+    els.sumCues.hidden = true;
+    return;
+  }
+  els.sumCues.hidden = false;
+
+  const rows = counts.size
+    ? [...counts]
+        .sort((a, b) => b[1] - a[1])
+        .map(
+          ([label, n]) =>
+            `<li class="corr"><span class="corr__icon" aria-hidden="true">!</span>` +
+            `<span class="corr__label">${escapeHtml(label)}</span><span class="corr__n">× ${n}</span></li>`,
+        )
+        .join('')
+    : `<li class="corr corr--ok"><span class="corr__icon" aria-hidden="true">✓</span>` +
+      `<span class="corr__label">${escapeHtml(t('done.noCues'))}</span></li>`;
+
+  els.sumCues.innerHTML =
+    `<h2 class="card__title">${escapeHtml(t('done.cuesTitle'))}</h2><ul class="corr-list">${rows}</ul>` +
+    (counts.size ? `<p class="fineprint">${escapeHtml(t('done.correctionsHint'))}</p>` : '');
+}
+
+/** Plain-text summary for the physio — counts only, no name, no imagery. */
+function shareText(): string {
+  const lines = [t('done.shareHeading'), els.doneDate.textContent ?? ''];
+  lines.push(
+    `${els.sumReps.textContent} ${t('done.reps')} · ${t('done.quality')} ${els.sumQuality.textContent} · ${t('done.duration')} ${els.sumDuration.textContent}`,
+    '',
+  );
+  for (let i = 0; i < program.length; i++) {
+    const item = program[i]!;
+    const exDef = getExercise(item.exerciseId);
+    const s = results[i]?.summary;
+    const name = exerciseName(exDef.nameKey, getLocale());
+    if (!s || s.reps === 0) {
+      lines.push(`• ${name} — ${t('done.notDone')}`);
+      continue;
+    }
+    const parts = [`${s.reps}/${item.targetReps} ${t('done.repsShort')}`];
+    if (s.quality !== null) parts.push(`${t('done.quality')} ${s.quality}%`);
+    if (s.bestPeakDeg !== null && showsAngle(exDef)) parts.push(`~${Math.round(s.bestPeakDeg)}°`);
+    if (exDef.side === 'either') {
+      parts.push(`${t('done.leftArm')} ${s.perSide.left?.reps ?? 0} / ${t('done.rightArm')} ${s.perSide.right?.reps ?? 0}`);
+    }
+    lines.push(`• ${name} — ${parts.join(' · ')}`);
+  }
+  lines.push('', t('done.romDisclaimer'));
+  return lines.join('\n');
+}
+
+async function shareSummary(): Promise<void> {
+  const text = shareText();
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: t('done.shareHeading'), text });
+      return;
+    }
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    els.shareToast.textContent = t('done.shareCopied');
+    els.shareToast.hidden = false;
+    setTimeout(() => (els.shareToast.hidden = true), 4000);
+  } catch {
+    // No share sheet and no clipboard (very old browser): nothing to do.
+  }
 }
 
 // --- skeleton replay -------------------------------------------------------
@@ -869,8 +1099,19 @@ function setupReplay(frames: Frame[]): void {
   }
 
   els.replayCard.hidden = false;
-  const replayCtx = els.replayCanvas.getContext('2d')!;
-  replay = new SkeletonReplay(replayCtx, frames);
+  const canvas = els.replayCanvas;
+  // Portrait-ish box: a seated person with arms raised is taller than wide.
+  canvas.width = 720;
+  canvas.height = 820;
+  const replayCtx = canvas.getContext('2d')!;
+  const fitted = fitFramesToBody(frames, cameraAspect, canvas.width / canvas.height);
+  const arms = (['left', 'right'] as const).flatMap((sd) =>
+    (['shoulder', 'elbow', 'wrist'] as const).map((p) => landmarkIndex(p, sd)),
+  );
+  replay = new SkeletonReplay(replayCtx, fitted, {
+    highlight: arms,
+    onProgress: (r) => els.replayProgress.style.setProperty('--p', r.toFixed(4)),
+  });
   replay.play();
   els.btnReplayLabel.textContent = t('replay.pause');
 }
@@ -1054,9 +1295,27 @@ function bodyVisible(frame: Frame): boolean {
   return ok('left') || ok('right');
 }
 
-function trackedLimbIndices(): number[] {
-  const side = session?.side ?? 'left';
-  return def.requiredParts.map((p) => landmarkIndex(p, side));
+/** Sides the engine is following: both arms for front-view arm work. */
+function followedSides(): Side[] {
+  if (!session) return [];
+  return session.tracksBothSides ? ['left', 'right'] : [session.side];
+}
+
+/** The limb that is out of its rest position right now, if any. */
+function movingSide(): Side | null {
+  if (!session) return null;
+  const v = session.signals[session.side];
+  if (v === undefined) return null;
+  const increasing = def.rep.enterDeg > def.rep.exitDeg;
+  return (increasing ? v > def.rep.exitDeg : v < def.rep.exitDeg) ? session.side : null;
+}
+
+/** Landmarks of the counted limb(s), wrist included so the whole arm lights up. */
+function limbIndices(sides: Side[]): number[] {
+  const parts = new Set<BodyPart>(def.requiredParts);
+  if (parts.has('elbow')) parts.add('wrist');
+  if (parts.has('knee')) parts.add('ankle');
+  return sides.flatMap((sd) => [...parts].map((p) => landmarkIndex(p, sd)));
 }
 
 function setStatus(text: string, cls: string): void {
@@ -1070,7 +1329,10 @@ function speak(cueKey: string): void {
 
 function showCue(cueKey: string): void {
   const text = say(cueKey, getLocale());
-  els.cue.textContent = text;
+  els.cueText.textContent = text;
+  // Restart the entrance animation when one cue replaces another.
+  els.cue.hidden = true;
+  void els.cue.offsetWidth;
   els.cue.hidden = false;
   voice.say(text, 'cue');
 
@@ -1107,6 +1369,9 @@ function measureFps(t: number): void {
 function renderDebug(frame: Frame): void {
   const side = session?.side ?? 'left';
   const angle = computeSignal(frame, def.signal, side);
+  const sig = session?.signals ?? {};
+  const fmt = (v: number | undefined) => (v === undefined ? '—' : `${v.toFixed(0)}°`);
+  const loaded = source instanceof WebPoseSource ? source.loadedModel : null;
   const fps = fpsWindow.length
     ? fpsWindow.reduce((a, b) => a + b, 0) / fpsWindow.length
     : 0;
@@ -1115,8 +1380,10 @@ function renderDebug(frame: Frame): void {
     `mode       ${mode}`,
     `exercice   ${def.id}`,
     `étape      ${stage}`,
-    `côté       ${side}`,
+    `côté       ${session?.tracksBothSides ? `les deux (actif : ${side})` : side}`,
     `angle brut ${angle === null ? '—' : angle.toFixed(1) + '°'}`,
+    `G / D      ${fmt(sig.left)} / ${fmt(sig.right)}`,
+    `modèle     ${loaded ? `${loaded.model} (${loaded.delegate})` : MOCK_POSE ? 'mock' : '—'}`,
     `seuils     ${def.rep.exitDeg}° / ${def.rep.enterDeg}°`,
     `reps       ${session?.repCount ?? 0} / ${targetReps}`,
     `suivi      ${trackingOk ? 'ok' : 'perdu'}`,

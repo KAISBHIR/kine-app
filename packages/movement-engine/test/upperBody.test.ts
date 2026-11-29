@@ -7,6 +7,7 @@ import {
   mulberry32,
   type RepSpec,
   type SeatedArmMotion,
+  type SeatedArms,
 } from '@kine/movement-engine';
 import { getExercise } from '@kine/exercise-library';
 import type { EngineEvent, Frame } from '@kine/shared';
@@ -23,7 +24,15 @@ function run(
   def: typeof ABDUCTION,
   motion: SeatedArmMotion,
   spec: RepSpec[],
-  extra: { noise?: number; seed?: number; torsoTiltDeg?: number; leadInMs?: number } = {},
+  extra: {
+    noise?: number;
+    seed?: number;
+    torsoTiltDeg?: number;
+    leadInMs?: number;
+    arms?: SeatedArms;
+    hideHips?: boolean;
+    rightArmScale?: number;
+  } = {},
 ) {
   const { frames } = generateSeatedArmSequence({
     motion,
@@ -32,6 +41,9 @@ function run(
     seed: extra.seed ?? 3,
     ...(extra.torsoTiltDeg !== undefined ? { torsoTiltDeg: extra.torsoTiltDeg } : {}),
     ...(extra.leadInMs !== undefined ? { leadInMs: extra.leadInMs } : {}),
+    ...(extra.arms !== undefined ? { arms: extra.arms } : {}),
+    ...(extra.hideHips !== undefined ? { hideHips: extra.hideHips } : {}),
+    ...(extra.rightArmScale !== undefined ? { rightArmScale: extra.rightArmScale } : {}),
   });
   const session = new ExerciseSession(def);
   const events: EngineEvent[] = [];
@@ -128,5 +140,93 @@ describe('elbow bends (seated_elbow_flexion)', () => {
 
   it('counts nothing while the arms rest', () => {
     expect(run(ELBOW, 'elbow', [], { leadInMs: 12000, noise: 0.006 }).count).toBe(0);
+  });
+});
+
+/**
+ * The bug a tester hit on the live demo: the engine locked onto ONE arm within
+ * the first second (a coin flip, facing the camera), so raising the other arm
+ * counted nothing. Rehab is often one arm only — the operated shoulder.
+ */
+describe.each([
+  ['side arm raises', ABDUCTION, 'shoulder' as const, () => reps(10, 90)],
+  ['overhead reach', OVERHEAD, 'shoulder' as const, () => reps(10, 165, 4500)],
+  ['elbow bends', ELBOW, 'elbow' as const, () => reps(10, 140, 3000, 400)],
+])('%s count whichever arm moves', (_name, def, motion, spec) => {
+  it.each(['left', 'right', 'alternate', 'both'] as const)('%s arm(s): 10 movements, 10 reps', (arms) => {
+    expect(run(def, motion, spec(), { arms }).count).toBe(10);
+  });
+
+  it('reports which arm did each rep', () => {
+    const sides = (arms: SeatedArms) =>
+      run(def, motion, spec().slice(0, 4), { arms }).events.flatMap((e) =>
+        e.kind === 'rep' ? [e.side] : [],
+      );
+    expect(sides('left')).toEqual(['left', 'left', 'left', 'left']);
+    expect(sides('right')).toEqual(['right', 'right', 'right', 'right']);
+    expect(sides('alternate')).toEqual(['left', 'right', 'left', 'right']);
+    expect(sides('both')).toEqual(['both', 'both', 'both', 'both']);
+  });
+
+  it('summarises reps per arm', () => {
+    const { session } = run(def, motion, spec().slice(0, 6), { arms: 'alternate' });
+    expect(session.summary().perSide).toMatchObject({
+      left: { reps: 3 },
+      right: { reps: 3 },
+    });
+  });
+});
+
+describe('arm exercises do not need the hips in the picture', () => {
+  it('counts side raises with the hips hidden behind a table', () => {
+    const r = run(ABDUCTION, 'shoulder', reps(8, 90), { hideHips: true });
+    expect(r.count).toBe(8);
+    expect(r.events.some((e) => e.kind === 'visibility' && !e.ok)).toBe(false);
+  });
+
+  it('counts overhead reaches with the hips hidden', () => {
+    expect(run(OVERHEAD, 'shoulder', reps(6, 165, 4500), { hideHips: true }).count).toBe(6);
+  });
+
+  it('does not nag about posture from guessed hip positions', () => {
+    const r = run(ABDUCTION, 'shoulder', reps(6, 90), { hideHips: true });
+    expect(r.events.filter((e) => e.kind === 'formCue')).toHaveLength(0);
+  });
+});
+
+describe('a movement that reached the target is never called too small', () => {
+  it('says "slower" for raises that are too fast to count', () => {
+    const r = run(ABDUCTION, 'shoulder', reps(4, 90, 650, 200));
+    expect(r.count).toBe(0);
+    expect(r.events.some((e) => e.kind === 'rejectedRep' && e.reason === 'tooFast')).toBe(true);
+    expect(r.events.some((e) => e.kind === 'partialRep')).toBe(false);
+  });
+
+  it('still asks for more range when the target was genuinely not reached', () => {
+    const r = run(ABDUCTION, 'shoulder', reps(4, 55));
+    expect(r.events.some((e) => e.kind === 'partialRep')).toBe(true);
+    expect(r.events.some((e) => e.kind === 'rejectedRep')).toBe(false);
+  });
+});
+
+describe('raising both arms evenly', () => {
+  const uneven = (e: EngineEvent) => e.kind === 'formCue' && e.ruleId === 'arms_uneven';
+
+  it('suggests matching heights when one arm lags well behind', () => {
+    // Left to 90, right only to ~55.
+    const r = run(ABDUCTION, 'shoulder', reps(4, 90), { rightArmScale: 0.6 });
+    expect(r.events.some(uneven)).toBe(true);
+    expect(r.count).toBe(4);
+  });
+
+  it.each(['left', 'right', 'alternate'] as const)(
+    'never fires when the patient works one arm on purpose (%s)',
+    (arms) => {
+      expect(run(ABDUCTION, 'shoulder', reps(6, 90), { arms }).events.some(uneven)).toBe(false);
+    },
+  );
+
+  it('stays quiet when both arms rise together', () => {
+    expect(run(ABDUCTION, 'shoulder', reps(6, 90)).events.some(uneven)).toBe(false);
   });
 });

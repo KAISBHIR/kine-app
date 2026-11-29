@@ -89,6 +89,36 @@ describe('RepMachine', () => {
     expect(r.reps).toBe(0);
   });
 
+  it('calls a bounce at the target "no hold", never a partial', () => {
+    // The patient GOT there; telling them to "go further" would be wrong.
+    const m = new RepMachine(KNEE);
+    let t = 0;
+    const outs: ReturnType<RepMachine['update']>[] = [];
+    const step = (deg: number) => {
+      outs.push(m.update(deg, t));
+      t += 33;
+    };
+    for (let i = 0; i < 20; i++) step(90);
+    for (let d = 90; d <= 152; d += 2) step(d); // slow way up, ~1 s
+    for (let d = 152; d >= 90; d -= 2) step(d); // straight back down
+    step(90);
+    expect(outs.some((o) => o.rep)).toBe(false);
+    expect(outs.some((o) => o.partial)).toBe(false);
+    expect(outs.find((o) => o.rejected)?.rejected?.reason).toBe('noHold');
+  });
+
+  it('calls a quick flick through the target "too fast"', () => {
+    const m = new RepMachine(KNEE);
+    let t = 0;
+    const outs: ReturnType<RepMachine['update']>[] = [];
+    for (let i = 0; i < 20; i++) outs.push(m.update(90, (t += 33)));
+    for (let d = 90; d <= 165; d += 15) outs.push(m.update(d, (t += 33)));
+    for (let i = 0; i < 12; i++) outs.push(m.update(165, (t += 33)));
+    for (let d = 165; d >= 90; d -= 15) outs.push(m.update(d, (t += 33)));
+    expect(outs.some((o) => o.rep)).toBe(false);
+    expect(outs.find((o) => o.rejected)?.rejected?.reason).toBe('tooFast');
+  });
+
   it('accumulates dwell time across dips below the threshold', () => {
     // A patient holding a position right at the target angle crosses the
     // threshold repeatedly on sensor noise alone. Their repetition must still

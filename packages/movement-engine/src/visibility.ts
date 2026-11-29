@@ -31,12 +31,18 @@ export class VisibilityGate {
     private readonly restoreMs = 300,
   ) {}
 
-  update(frame: Frame, side: Side): VisibilityState {
-    const missing: BodyPart[] = [];
-    for (const part of this.parts) {
-      const lm = frame.landmarks[landmarkIndex(part, side)];
-      if (!lm || lm.visibility < this.minVisibility) missing.push(part);
+  /**
+   * With several sides (front-view arm work), the frame is fine as soon as ONE
+   * side is fully visible: a patient exercising their right arm must not be
+   * stopped because the left elbow is hidden behind a cushion.
+   */
+  update(frame: Frame, sides: Side | readonly Side[]): VisibilityState {
+    let missing: BodyPart[] | null = null;
+    for (const side of typeof sides === 'string' ? [sides] : sides) {
+      const m = this.missingOn(frame, side);
+      if (missing === null || m.length < missing.length) missing = m;
     }
+    missing ??= [...this.parts];
 
     const frameOk = missing.length === 0;
     let changed = false;
@@ -65,6 +71,16 @@ export class VisibilityGate {
     }
 
     return { ok: this.ok, missing: this.ok ? [] : this.lastMissing, changed };
+  }
+
+  /** Required parts this side is missing in this frame. Empty = fully visible. */
+  missingOn(frame: Frame, side: Side): BodyPart[] {
+    const missing: BodyPart[] = [];
+    for (const part of this.parts) {
+      const lm = frame.landmarks[landmarkIndex(part, side)];
+      if (!lm || lm.visibility < this.minVisibility) missing.push(part);
+    }
+    return missing;
   }
 
   reset(): void {

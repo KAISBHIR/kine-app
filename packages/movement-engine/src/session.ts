@@ -1,9 +1,13 @@
-import type {
-  EngineEvent,
-  Frame,
-  Landmark,
-  SessionSummary,
-  Side,
+import {
+  landmarkIndex,
+  type EngineEvent,
+  type Frame,
+  type Landmark,
+  type RepLogEntry,
+  type RepSide,
+  type SessionSummary,
+  type Side,
+  type SideSummary,
 } from '@kine/shared';
 import { clamp, mean } from './math';
 import { PoseSmoother } from './smoothing';
@@ -22,12 +26,22 @@ export interface ExerciseSessionOptions {
   disableSmoothing?: boolean;
 }
 
-interface RepRecord {
-  peakDeg: number;
-  quality: number;
+interface RepRecord extends RepLogEntry {
+  /** Peak reached by each side during the rep, in degrees. */
+  sidePeakDeg: Partial<Record<Side, number>>;
 }
 
 const CUE_PENALTY = { info: 5, warn: 10 } as const;
+
+const SIDES: readonly Side[] = ['left', 'right'];
+
+/**
+ * Hysteresis on whether one arm is trusted in `either` mode: it takes good
+ * visibility to start using an arm, and a clear drop to stop. Without it an
+ * arm hovering at the threshold flickers in and out mid-repetition.
+ */
+const TRUST_ON = 0.5;
+const TRUST_OFF = 0.35;
 
 /**
  * Drives one exercise from a stream of pose frames.
@@ -50,11 +64,21 @@ export class ExerciseSession {
   private firstT: number | null = null;
   private currentSide: Side = 'left';
 
+  /** Front-view arm work: follow both arms, count whichever moves. */
+  private readonly either: boolean;
+  private readonly sign: 1 | -1;
+  private readonly enterP: number;
+  private readonly trusted: Record<Side, boolean> = { left: false, right: false };
+  private sideSignals: Partial<Record<Side, number>> = {};
+  /** Furthest each side got (progress space) during the rep in flight. */
+  private repSidePeakP: Record<Side, number> = { left: -Infinity, right: -Infinity };
+
   private repStartLandmarks: Landmark[] | null = null;
   private cuePenaltyThisRep = 0;
 
   private readonly reps: RepRecord[] = [];
   private partialReps = 0;
+  private rejectedReps = 0;
   private readonly cueCounts: Record<string, number> = {};
   private framesTotal = 0;
   private framesTracked = 0;
@@ -65,14 +89,31 @@ export class ExerciseSession {
   ) {
     this.smoother = new PoseSmoother(opts.smoothing);
     this.useSmoothing = !opts.disableSmoothing;
-    this.sideSelector = new SideSelector(def.side, def.requiredParts);
+    this.either = def.side === 'either';
+    this.sign = repDirection(def) === 'increasing' ? 1 : -1;
+    this.enterP = this.sign * def.rep.enterDeg;
+    this.sideSelector = new SideSelector(
+      def.side === 'either' ? 'auto' : def.side,
+      def.requiredParts,
+    );
     this.gate = new VisibilityGate(def.requiredParts, opts.minVisibility);
     this.repMachine = new RepMachine(def);
     this.formRules = new FormRuleEvaluator(def.formRules);
   }
 
+  /** The side being followed — in `either` mode, the arm moving the most. */
   get side(): Side {
     return this.currentSide;
+  }
+
+  /** True when the exercise counts either arm (front-view arm work). */
+  get tracksBothSides(): boolean {
+    return this.either;
+  }
+
+  /** Latest signal per side, for sides that are currently trusted. */
+  get signals(): Partial<Record<Side, number>> {
+    return this.sideSignals;
   }
 
   get repCount(): number {
@@ -85,9 +126,9 @@ export class ExerciseSession {
     this.firstT ??= frame.t;
 
     const f = this.useSmoothing ? this.smoother.smooth(frame) : frame;
-    this.currentSide = this.sideSelector.update(f);
+    if (!this.either) this.currentSide = this.sideSelector.update(f);
 
-    const vis = this.gate.update(f, this.currentSide);
+    const vis = this.gate.update(f, this.either ? SIDES : this.currentSide);
     if (vis.changed) {
       events.push({ kind: 'visibility', ok: vis.ok, missing: vis.missing });
     }
@@ -95,10 +136,14 @@ export class ExerciseSession {
       this.repMachine.interrupt();
       this.lastSignal = null;
       this.lastT = frame.t;
+      this.sideSignals = {};
       return events;
     }
 
-    const signal = computeSignal(f, this.def.signal, this.currentSide);
+    const signal = this.either
+      ? this.eitherSignal(f)
+      : computeSignal(f, this.def.signal, this.currentSide);
+    if (!this.either) this.sideSignals = signal === null ? {} : { [this.currentSide]: signal };
     if (signal === null) {
       this.lastT = frame.t;
       return events;
@@ -117,12 +162,27 @@ export class ExerciseSession {
       if (out.phase === 'concentric' && this.repStartLandmarks === null) {
         this.repStartLandmarks = f.landmarks;
         this.cuePenaltyThisRep = 0;
+        this.repSidePeakP = { left: -Infinity, right: -Infinity };
       }
     }
+    if (this.repMachine.isInRep || out.rep) this.trackSidePeaks();
 
     if (out.rep) {
       const quality = this.scoreRep(out.rep.peakDeg, out.rep.durationMs);
-      this.reps.push({ peakDeg: out.rep.peakDeg, quality });
+      const side = this.repSide();
+      const sidePeakDeg: Partial<Record<Side, number>> = {};
+      for (const sd of SIDES) {
+        const p = this.repSidePeakP[sd];
+        if (p > -Infinity) sidePeakDeg[sd] = round1(this.sign * p);
+      }
+      this.reps.push({
+        atMs: out.rep.startedAt - (this.firstT ?? 0),
+        peakDeg: round1(out.rep.peakDeg),
+        durationMs: out.rep.durationMs,
+        quality,
+        side,
+        sidePeakDeg,
+      });
       events.push({
         kind: 'rep',
         index: this.repMachine.completedReps,
@@ -130,6 +190,7 @@ export class ExerciseSession {
         sweepDeg: round1(out.rep.sweepDeg),
         durationMs: out.rep.durationMs,
         quality,
+        side,
       });
       this.repStartLandmarks = null;
     }
@@ -141,6 +202,12 @@ export class ExerciseSession {
         peakDeg: round1(out.partial.peakDeg),
         shortfallDeg: round1(out.partial.shortfallDeg),
       });
+      this.repStartLandmarks = null;
+    }
+
+    if (out.rejected) {
+      this.rejectedReps++;
+      events.push({ kind: 'rejectedRep', reason: out.rejected.reason });
       this.repStartLandmarks = null;
     }
 
@@ -186,6 +253,9 @@ export class ExerciseSession {
       durationMs: this.firstT !== null && this.lastT !== null ? this.lastT - this.firstT : 0,
       cues: { ...this.cueCounts },
       trackingQuality: this.framesTotal ? this.framesTracked / this.framesTotal : 0,
+      rejectedReps: this.rejectedReps,
+      perSide: this.perSideSummary(),
+      repLog: this.reps.map(({ sidePeakDeg: _ignored, ...entry }) => entry),
     };
   }
 
@@ -201,9 +271,86 @@ export class ExerciseSession {
     this.repStartLandmarks = null;
     this.reps.length = 0;
     this.partialReps = 0;
+    this.rejectedReps = 0;
+    this.trusted.left = false;
+    this.trusted.right = false;
+    this.sideSignals = {};
+    this.repSidePeakP = { left: -Infinity, right: -Infinity };
     this.framesTotal = 0;
     this.framesTracked = 0;
     for (const k of Object.keys(this.cueCounts)) delete this.cueCounts[k];
+  }
+
+  /**
+   * `either` mode: the signal of whichever trusted arm is furthest along the
+   * movement. One arm, the other, alternating or both together therefore
+   * drive ONE rep machine — each movement counts once, never twice.
+   */
+  private eitherSignal(f: Frame): number | null {
+    const signals: Partial<Record<Side, number>> = {};
+    let best: number | null = null;
+    let bestSide: Side | null = null;
+
+    for (const sd of SIDES) {
+      const minVis = this.minRequiredVisibility(f, sd);
+      this.trusted[sd] = this.trusted[sd] ? minVis >= TRUST_OFF : minVis >= TRUST_ON;
+      if (!this.trusted[sd]) continue;
+      const v = computeSignal(f, this.def.signal, sd);
+      if (v === null) continue;
+      signals[sd] = v;
+      if (best === null || this.sign * v > this.sign * best) {
+        best = v;
+        bestSide = sd;
+      }
+    }
+
+    this.sideSignals = signals;
+    if (bestSide) this.currentSide = bestSide;
+    return best;
+  }
+
+  private minRequiredVisibility(f: Frame, side: Side): number {
+    let min = 1;
+    for (const part of this.def.requiredParts) {
+      const v = f.landmarks[landmarkIndex(part, side)]?.visibility ?? 0;
+      if (v < min) min = v;
+    }
+    return min;
+  }
+
+  private trackSidePeaks(): void {
+    for (const sd of SIDES) {
+      const v = this.sideSignals[sd];
+      if (v === undefined) continue;
+      const p = this.sign * v;
+      if (p > this.repSidePeakP[sd]) this.repSidePeakP[sd] = p;
+    }
+  }
+
+  /** Which side(s) actually reached the target during the rep just counted. */
+  private repSide(): RepSide {
+    if (!this.either) return this.currentSide;
+    const reached = SIDES.filter((sd) => this.repSidePeakP[sd] >= this.enterP);
+    if (reached.length === 2) return 'both';
+    if (reached.length === 1) return reached[0]!;
+    return this.repSidePeakP.left >= this.repSidePeakP.right ? 'left' : 'right';
+  }
+
+  private perSideSummary(): Partial<Record<Side, SideSummary>> {
+    const out: Partial<Record<Side, SideSummary>> = {};
+    for (const sd of SIDES) {
+      const mine = this.reps.filter((r) => r.side === sd || r.side === 'both');
+      if (mine.length === 0) continue;
+      const peaks = mine.flatMap((r) => {
+        const p = r.sidePeakDeg[sd];
+        return p === undefined ? [] : [p];
+      });
+      out[sd] = {
+        reps: mine.length,
+        bestPeakDeg: peaks.length ? (this.sign > 0 ? Math.max(...peaks) : Math.min(...peaks)) : null,
+      };
+    }
+    return out;
   }
 
   /**

@@ -41,8 +41,11 @@ export function validateDefinition(raw: unknown): ExerciseDefinition {
     }
   }
 
-  if (d.side !== 'auto' && d.side !== 'left' && d.side !== 'right') {
-    problems.push('side must be "auto", "left" or "right"');
+  if (d.side !== 'auto' && d.side !== 'either' && d.side !== 'left' && d.side !== 'right') {
+    problems.push('side must be "auto", "either", "left" or "right"');
+  }
+  if (d.side === 'either' && d.camera?.view !== 'front') {
+    problems.push('side "either" needs camera.view "front" (both limbs must be visible)');
   }
 
   // --- signal ------------------------------------------------------------

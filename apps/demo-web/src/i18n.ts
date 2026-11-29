@@ -114,6 +114,22 @@ type Key =
   | 'replay.hint'
   | 'replay.play'
   | 'replay.pause'
+  | 'home.trustPrivate'
+  | 'home.trustVoice'
+  | 'home.trustPhysio'
+  | 'done.exercisesDone'
+  | 'done.leftArm'
+  | 'done.rightArm'
+  | 'done.romChart'
+  | 'done.qualityChart'
+  | 'done.goal'
+  | 'done.share'
+  | 'done.shareCopied'
+  | 'done.shareHeading'
+  | 'done.noCues'
+  | 'done.tooFast'
+  | 'done.correctionsHint'
+  | 'done.tracking'
   | 'video.title'
   | 'video.hint'
   | 'video.share'
@@ -192,7 +208,7 @@ const STRINGS: Record<Locale, Dict> = {
     'position.standing': "Debout",
     'position.lying': "Allongé",
     'status.showUpperBody': "Asseyez-vous face au téléphone, le haut du corps visible",
-    'home.setupHintSeated': "Posez le téléphone debout sur une table, à 1,5 – 2 mètres, et asseyez-vous face à lui. Vos bras et le haut de votre corps doivent être visibles.",
+    'home.setupHintSeated': "Posez le téléphone debout sur une table, à 1,5 – 2 mètres, et asseyez-vous face à lui. Vos bras et le haut de votre corps doivent être visibles. Un bras ou les deux : les deux comptent.",
     'home.programTitle': "Programme du jour",
     'home.repsEach': "{reps} répétitions",
     'home.language': "Langue",
@@ -246,6 +262,22 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Rejoue le squelette enregistré — aucune image de vous n’est stockée.',
     'replay.play': 'Lecture',
     'replay.pause': 'Pause',
+    'home.trustPrivate': 'Aucune vidéo ne quitte votre téléphone',
+    'home.trustVoice': 'Guidage vocal à chaque mouvement',
+    'home.trustPhysio': 'Résultats prêts pour votre kiné',
+    'done.exercisesDone': 'exercices',
+    'done.leftArm': 'Bras gauche',
+    'done.rightArm': 'Bras droit',
+    'done.romChart': 'Amplitude à chaque répétition',
+    'done.qualityChart': 'Qualité de chaque répétition',
+    'done.goal': 'objectif',
+    'done.share': 'Partager avec mon kiné',
+    'done.shareCopied': 'Résumé copié — collez-le dans un message à votre kiné.',
+    'done.shareHeading': 'Résumé de séance — Kiné à domicile',
+    'done.noCues': 'Aucune correction nécessaire : mouvements bien contrôlés.',
+    'done.tooFast': 'Mouvements trop rapides (non comptés)',
+    'done.correctionsHint': 'Ces rappels aident votre kiné à ajuster le programme.',
+    'done.tracking': 'suivi caméra',
 
     'video.title': 'Vidéo de la séance',
     'video.hint': 'Enregistrée avec votre accord, pour votre kinésithérapeute.',
@@ -325,7 +357,7 @@ const STRINGS: Record<Locale, Dict> = {
     'position.standing': "وقوف",
     'position.lying': "استلقاء",
     'status.showUpperBody': "اجلس مقابل الهاتف بحيث يظهر الجزء العلوي من جسمك",
-    'home.setupHintSeated': "ضع الهاتف واقفاً على طاولة على بعد متر ونصف إلى مترين، واجلس مقابله. يجب أن تظهر ذراعاك والجزء العلوي من جسمك.",
+    'home.setupHintSeated': "ضع الهاتف واقفاً على طاولة على بعد متر ونصف إلى مترين، واجلس مقابله. يجب أن تظهر ذراعاك والجزء العلوي من جسمك. ذراع واحدة أو الاثنتان: كلاهما يُحتسب.",
     'home.programTitle': "برنامج اليوم",
     'home.repsEach': "{reps} تكرارات",
     'home.language': "اللغة",
@@ -378,6 +410,22 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'إعادة تشغيل الهيكل العظمي المسجَّل — لا تُحفظ أي صورة لك.',
     'replay.play': 'تشغيل',
     'replay.pause': 'إيقاف مؤقت',
+    'home.trustPrivate': 'لا يغادر أي فيديو هاتفك',
+    'home.trustVoice': 'توجيه صوتي في كل حركة',
+    'home.trustPhysio': 'نتائج جاهزة لأخصائي العلاج الطبيعي',
+    'done.exercisesDone': 'تمارين',
+    'done.leftArm': 'الذراع اليسرى',
+    'done.rightArm': 'الذراع اليمنى',
+    'done.romChart': 'مدى الحركة في كل تكرار',
+    'done.qualityChart': 'جودة كل تكرار',
+    'done.goal': 'الهدف',
+    'done.share': 'مشاركة مع أخصائي العلاج',
+    'done.shareCopied': 'تم نسخ الملخص — الصقه في رسالة إلى أخصائي العلاج.',
+    'done.shareHeading': 'ملخص الجلسة — العلاج الطبيعي في المنزل',
+    'done.noCues': 'لم يلزم أي تصحيح: حركات متقنة.',
+    'done.tooFast': 'حركات سريعة جداً (لم تُحتسب)',
+    'done.correctionsHint': 'تساعد هذه الملاحظات أخصائي العلاج على تعديل البرنامج.',
+    'done.tracking': 'تتبع الكاميرا',
 
     'video.title': 'فيديو الجلسة',
     'video.hint': 'سُجِّل بموافقتك، لأخصائي العلاج الطبيعي.',
@@ -456,7 +504,7 @@ const STRINGS: Record<Locale, Dict> = {
     'position.standing': "Standing",
     'position.lying': "Lying down",
     'status.showUpperBody': "Sit facing the phone with your upper body in view",
-    'home.setupHintSeated': "Stand the phone on a table 1.5–2 metres away and sit facing it. Your arms and upper body should be visible.",
+    'home.setupHintSeated': "Stand the phone on a table 1.5–2 metres away and sit facing it. Your arms and upper body should be visible. One arm or both — either counts.",
     'home.programTitle': "Today's programme",
     'home.repsEach': "{reps} repetitions",
     'home.language': "Language",
@@ -509,6 +557,22 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Replays the recorded skeleton — no image of you is ever stored.',
     'replay.play': 'Play',
     'replay.pause': 'Pause',
+    'home.trustPrivate': 'No video ever leaves your phone',
+    'home.trustVoice': 'Spoken guidance on every move',
+    'home.trustPhysio': 'Results ready for your physio',
+    'done.exercisesDone': 'exercises',
+    'done.leftArm': 'Left arm',
+    'done.rightArm': 'Right arm',
+    'done.romChart': 'Range on each repetition',
+    'done.qualityChart': 'Quality of each repetition',
+    'done.goal': 'goal',
+    'done.share': 'Share with my physio',
+    'done.shareCopied': 'Summary copied — paste it into a message to your physio.',
+    'done.shareHeading': 'Session summary — Home physio',
+    'done.noCues': 'No corrections needed: well-controlled movements.',
+    'done.tooFast': 'Too fast (not counted)',
+    'done.correctionsHint': 'These reminders help your physio adjust the programme.',
+    'done.tracking': 'camera tracking',
 
     'video.title': 'Session video',
     'video.hint': 'Recorded with your consent, for your physiotherapist.',

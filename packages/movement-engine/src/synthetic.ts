@@ -223,6 +223,24 @@ export function cleanReps(
  */
 export type SeatedArmMotion = 'shoulder' | 'elbow';
 
+/** Which arm(s) perform the movement. Real rehab is often one arm only. */
+export type SeatedArms = 'both' | 'left' | 'right' | 'alternate';
+
+export interface SeatedSkeletonOptions extends SkeletonOptions {
+  /** Which arm takes `deg`. The other one rests at `restDeg`. Default both. */
+  moving?: 'both' | 'left' | 'right';
+  /** Angle of a resting arm. Default 5. */
+  restDeg?: number;
+  /**
+   * Hips cropped out of the picture or hidden behind a table: MediaPipe then
+   * still returns hip landmarks, but guessed (in the wrong place) and with
+   * low visibility. The engine must not depend on them.
+   */
+  hideHips?: boolean;
+  /** With both arms moving, the right arm only does this fraction of `deg`. */
+  rightArmScale?: number;
+}
+
 const UPPER_ARM = 0.15;
 const FOREARM = 0.14;
 
@@ -230,7 +248,7 @@ export function skeletonSeatedFront(
   motion: SeatedArmMotion,
   deg: number,
   rnd: () => number,
-  opts: SkeletonOptions = {},
+  opts: SeatedSkeletonOptions = {},
 ): Landmark[] {
   const noise = opts.noise ?? 0;
   const vis = opts.legVisibility ?? 0.93;
@@ -253,7 +271,10 @@ export function skeletonSeatedFront(
   const shL: [number, number] = [0.58 + torsoH * Math.sin(lean), hipY - torsoH * Math.cos(lean)];
   const shR: [number, number] = [0.42 + torsoH * Math.sin(lean), hipY - torsoH * Math.cos(lean)];
 
-  const arm = (sh: [number, number], outward: 1 | -1) => {
+  const moving = opts.moving ?? 'both';
+  const restDeg = opts.restDeg ?? 5;
+
+  const arm = (sh: [number, number], outward: 1 | -1, deg: number) => {
     let elbow: [number, number];
     let wrist: [number, number];
     if (motion === 'shoulder') {
@@ -273,8 +294,9 @@ export function skeletonSeatedFront(
     return { elbow, wrist };
   };
 
-  const L = arm(shL, 1);
-  const R = arm(shR, -1);
+  const L = arm(shL, 1, moving === 'right' ? restDeg : deg);
+  const rightDeg = restDeg + (deg - restDeg) * (opts.rightArmScale ?? 1);
+  const R = arm(shR, -1, moving === 'left' ? restDeg : rightDeg);
 
   put(POSE_LANDMARK.NOSE, (shL[0] + shR[0]) / 2, shoulderY - 0.11);
   put(POSE_LANDMARK.LEFT_EYE, (shL[0] + shR[0]) / 2 + 0.02, shoulderY - 0.125);
@@ -288,8 +310,14 @@ export function skeletonSeatedFront(
   put(POSE_LANDMARK.RIGHT_ELBOW, ...R.elbow);
   put(POSE_LANDMARK.LEFT_WRIST, ...L.wrist);
   put(POSE_LANDMARK.RIGHT_WRIST, ...R.wrist);
-  put(POSE_LANDMARK.LEFT_HIP, ...hipL);
-  put(POSE_LANDMARK.RIGHT_HIP, ...hipR);
+  if (opts.hideHips) {
+    // Guessed far from the truth and wobbling, as the model does off-frame.
+    put(POSE_LANDMARK.LEFT_HIP, hipL[0] + 0.08 + gaussian(rnd) * 0.03, 1.08, 0.08);
+    put(POSE_LANDMARK.RIGHT_HIP, hipR[0] - 0.08 + gaussian(rnd) * 0.03, 1.08, 0.08);
+  } else {
+    put(POSE_LANDMARK.LEFT_HIP, ...hipL);
+    put(POSE_LANDMARK.RIGHT_HIP, ...hipR);
+  }
   // Seated: thighs point at the camera, so knees sit just below the hips.
   put(POSE_LANDMARK.LEFT_KNEE, 0.565, 0.74, 0.8);
   put(POSE_LANDMARK.RIGHT_KNEE, 0.435, 0.74, 0.8);
@@ -299,8 +327,10 @@ export function skeletonSeatedFront(
   return pts;
 }
 
-export interface SeatedArmSequenceOptions extends SkeletonOptions {
+export interface SeatedArmSequenceOptions extends Omit<SeatedSkeletonOptions, 'moving'> {
   motion: SeatedArmMotion;
+  /** Which arm(s) move. `alternate` starts with the left. Default both. */
+  arms?: SeatedArms;
   reps: RepSpec[];
   /** Resting value of `deg` between reps. Default 5. */
   startDeg?: number;
@@ -322,14 +352,18 @@ export function generateSeatedArmSequence(opts: SeatedArmSequenceOptions): Synth
   const frames: Frame[] = [];
   const angles: number[] = [];
   let t = 0;
+  const arms = opts.arms ?? 'both';
+  let moving: 'both' | 'left' | 'right' = arms === 'alternate' ? 'left' : arms;
   const emit = (deg: number) => {
-    frames.push({ t, landmarks: skeletonSeatedFront(opts.motion, deg, rnd, opts) });
+    const skel = skeletonSeatedFront(opts.motion, deg, rnd, { ...opts, moving, restDeg: start });
+    frames.push({ t, landmarks: skel });
     angles.push(deg);
     t += dt;
   };
 
   for (let e = 0; e < leadInMs; e += dt) emit(start);
-  for (const rep of opts.reps) {
+  for (const [i, rep] of opts.reps.entries()) {
+    if (arms === 'alternate') moving = i % 2 === 0 ? 'left' : 'right';
     const move = Math.max(rep.durationMs - rep.holdMs, dt * 2);
     const half = move / 2;
     for (let e = 0; e < half; e += dt) emit(start + (rep.peakDeg - start) * smoothstep(e / half));

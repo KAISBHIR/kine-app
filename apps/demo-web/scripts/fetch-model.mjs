@@ -13,6 +13,10 @@ const OUT_DIR = join(HERE, '..', 'public', 'models');
 
 const MODELS = [
   {
+    name: 'pose_landmarker_full.task',
+    url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
+  },
+  {
     name: 'pose_landmarker_lite.task',
     url: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
   },

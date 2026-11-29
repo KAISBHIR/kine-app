@@ -32,7 +32,24 @@ export interface RepEvent {
   durationMs: number;
   /** 0..100, combining range achieved, tempo, and cues fired during the rep. */
   quality: number;
+  /** Which arm/leg did it. `both` when both arms reached the target together. */
+  side: RepSide;
 }
+
+export type RepSide = Side | 'both';
+
+/**
+ * The patient REACHED the target but the movement could not be counted. It
+ * must never be reported as a partial: telling someone who got there to "go
+ * further" is a wrong correction, and wrong corrections cost trust.
+ */
+export interface RejectedRepEvent {
+  kind: 'rejectedRep';
+  /** tooFast: quicker than a controlled repetition. noHold: no pause at the top. */
+  reason: RejectReason;
+}
+
+export type RejectReason = 'tooFast' | 'noHold';
 
 /**
  * The patient moved but never reached the target range. This is what drives
@@ -66,6 +83,7 @@ export interface PhaseEvent {
 export type EngineEvent =
   | RepEvent
   | PartialRepEvent
+  | RejectedRepEvent
   | FormCueEvent
   | VisibilityEvent
   | PhaseEvent;
@@ -85,6 +103,29 @@ export interface SessionSummary {
   cues: Record<string, number>;
   /** Fraction of frames where required landmarks were visible, 0..1. */
   trackingQuality: number;
+  /** Movements that reached the target but were too fast or not held. */
+  rejectedReps: number;
+  /**
+   * Reps credited to each side. A rep done with both arms counts for both.
+   * Only sides that did at least one rep appear.
+   */
+  perSide: Partial<Record<Side, SideSummary>>;
+  /** Every counted rep, in order — what charts and the clinician review use. */
+  repLog: RepLogEntry[];
+}
+
+export interface SideSummary {
+  reps: number;
+  bestPeakDeg: number | null;
+}
+
+export interface RepLogEntry {
+  /** ms since the exercise started. */
+  atMs: number;
+  peakDeg: number;
+  durationMs: number;
+  quality: number;
+  side: RepSide;
 }
 
 /**

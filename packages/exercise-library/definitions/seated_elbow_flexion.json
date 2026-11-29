@@ -17,7 +17,7 @@
     "elbow",
     "wrist"
   ],
-  "side": "auto",
+  "side": "either",
   "signal": {
     "type": "jointAngle",
     "joint": "elbow"
@@ -26,7 +26,7 @@
     "enterDeg": 70,
     "exitDeg": 130,
     "minHoldMs": 200,
-    "minDurationMs": 1000,
+    "minDurationMs": 800,
     "maxDurationMs": 10000
   },
   "rom": {

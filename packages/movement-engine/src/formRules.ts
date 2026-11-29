@@ -1,12 +1,14 @@
 import {
+  jointChain,
   landmarkIndex,
   type Frame,
   type FormCueEvent,
+  type BodyPart,
   type Landmark,
   type Side,
 } from '@kine/shared';
 import { segmentTiltFromVerticalDeg } from './math';
-import { jointAngle, point } from './signal';
+import { jointAngle, TRUST_VISIBILITY, visiblePoint } from './signal';
 import type { FormRuleSpec } from './definition';
 
 export interface FormContext {
@@ -91,14 +93,17 @@ export class FormRuleEvaluator {
     const { frame, side } = ctx;
 
     switch (rule.type) {
+      // A rule never fires from a landmark the model is only guessing:
+      // "sit up straight" computed from an invisible hip is a wrong cue.
       case 'segmentTilt': {
-        const a = point(frame, rule.from, side);
-        const b = point(frame, rule.to, side);
+        const a = visiblePoint(frame, rule.from, side);
+        const b = visiblePoint(frame, rule.to, side);
         if (!a || !b) return false;
         return segmentTiltFromVerticalDeg(a, b) > rule.maxDeg;
       }
 
       case 'jointAngle': {
+        if (!jointVisible(frame, rule.joint, side)) return false;
         const angle = jointAngle(frame, rule.joint, side);
         if (angle === null) return false;
         if (rule.minDeg !== undefined && angle < rule.minDeg) return true;
@@ -114,10 +119,27 @@ export class FormRuleEvaluator {
         const idx = landmarkIndex(rule.part, side);
         const now = frame.landmarks[idx];
         const base = ctx.repStartLandmarks[idx];
-        if (!now || !base) return false;
+        if (!now || !base || now.visibility < TRUST_VISIBILITY) return false;
         const delta = rule.axis === 'x' ? now.x - base.x : now.y - base.y;
         return Math.abs(delta) > rule.maxDelta;
       }
+
+      case 'symmetry': {
+        if (!jointVisible(frame, rule.joint, 'left') || !jointVisible(frame, rule.joint, 'right')) {
+          return false;
+        }
+        const l = jointAngle(frame, rule.joint, 'left');
+        const r = jointAngle(frame, rule.joint, 'right');
+        if (l === null || r === null) return false;
+        if (l < rule.activeDeg || r < rule.activeDeg) return false;
+        return Math.abs(l - r) > rule.maxDiffDeg;
+      }
     }
   }
+}
+
+/** The joint and the segment beyond it are really seen (not guessed). */
+function jointVisible(frame: Frame, joint: BodyPart, side: Side): boolean {
+  const [, distal] = jointChain(joint);
+  return visiblePoint(frame, joint, side) !== null && visiblePoint(frame, distal, side) !== null;
 }

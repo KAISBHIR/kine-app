@@ -1,6 +1,12 @@
 import type { BodyPart, CueSeverity, Side } from '@kine/shared';
 
-export type SideSpec = 'auto' | 'left' | 'right';
+/**
+ * - auto: pick the more visible side once and lock it (side-view leg work,
+ *   where the far leg is occluded).
+ * - either: front view, both arms visible. Count whichever arm moves — one,
+ *   the other, alternating, or both together — once per movement.
+ */
+export type SideSpec = 'auto' | 'either' | 'left' | 'right';
 
 /** The scalar the rep detector tracks. One per exercise, deliberately. */
 export type SignalSpec =
@@ -11,6 +17,17 @@ export type FormRuleSpec =
   | FormRuleBase & { type: 'segmentTilt'; from: BodyPart; to: BodyPart; maxDeg: number }
   | FormRuleBase & { type: 'jointAngle'; joint: BodyPart; minDeg?: number; maxDeg?: number }
   | FormRuleBase & { type: 'velocity'; maxDegPerSec: number }
+  | FormRuleBase & {
+      /**
+       * Both arms are moving but one is lagging well behind the other.
+       * Only fires when BOTH joints are past `activeDeg`, so a patient
+       * working one arm on purpose is never told to use the other.
+       */
+      type: 'symmetry';
+      joint: BodyPart;
+      activeDeg: number;
+      maxDiffDeg: number;
+    }
   | FormRuleBase & {
       type: 'landmarkDrift';
       part: BodyPart;
