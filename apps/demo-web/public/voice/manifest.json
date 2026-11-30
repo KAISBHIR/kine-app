@@ -1,0 +1,945 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-30T01:42:22.313Z",
+  "provider": "edge-tts",
+  "voices": {
+    "ar": {
+      "name": "ar-SA-ZariyahNeural",
+      "rate": "-8%"
+    },
+    "fr": {
+      "name": "fr-FR-DeniseNeural",
+      "rate": "-6%"
+    },
+    "en": {
+      "name": "en-GB-SoniaNeural",
+      "rate": "-6%"
+    }
+  },
+  "clips": {
+    "ar": {
+      "cue.session_ready": {
+        "file": "ar/cue.session_ready.mp3",
+        "text": "جلستك جاهزة.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.get_ready": {
+        "file": "ar/cue.get_ready.mp3",
+        "text": "استعد.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.start": {
+        "file": "ar/cue.start.mp3",
+        "text": "ابدأ.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.rest": {
+        "file": "ar/cue.rest.mp3",
+        "text": "استرح.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.next_exercise": {
+        "file": "ar/cue.next_exercise.mp3",
+        "text": "التمرين التالي.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.set_complete": {
+        "file": "ar/cue.set_complete.mp3",
+        "text": "انتهت المجموعة.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.session_complete": {
+        "file": "ar/cue.session_complete.mp3",
+        "text": "انتهت الجلسة. أحسنت.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.setup_distance": {
+        "file": "ar/cue.setup_distance.mp3",
+        "text": "تراجع إلى الخلف حتى أرى جسمك بالكامل.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.setup_side_view": {
+        "file": "ar/cue.setup_side_view.mp3",
+        "text": "استدر بحيث يكون جانبك نحو الهاتف.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.setup_seated_front": {
+        "file": "ar/cue.setup_seated_front.mp3",
+        "text": "اجلس مقابل الهاتف. يجب أن يظهر الجزء العلوي من جسمك وذراعاك.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.setup_ready": {
+        "file": "ar/cue.setup_ready.mp3",
+        "text": "ممتاز، أراك الآن.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.setup_lighting": {
+        "file": "ar/cue.setup_lighting.mp3",
+        "text": "الإضاءة خافتة قليلاً. أضئ النور إن أمكن.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.cannot_see_leg": {
+        "file": "ar/cue.cannot_see_leg.mp3",
+        "text": "لم أعد أرى ساقك.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.cannot_see_body": {
+        "file": "ar/cue.cannot_see_body.mp3",
+        "text": "لم أعد أراك. عد أمام الهاتف من فضلك.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.tracking_restored": {
+        "file": "ar/cue.tracking_restored.mp3",
+        "text": "جيد، أراك من جديد.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.good": {
+        "file": "ar/cue.good.mp3",
+        "text": "جيد.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.excellent": {
+        "file": "ar/cue.excellent.mp3",
+        "text": "ممتاز.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.keep_going": {
+        "file": "ar/cue.keep_going.mp3",
+        "text": "واصل.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.two_more": {
+        "file": "ar/cue.two_more.mp3",
+        "text": "اثنان بعد.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.last_one": {
+        "file": "ar/cue.last_one.mp3",
+        "text": "الأخيرة.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.extend_further": {
+        "file": "ar/cue.extend_further.mp3",
+        "text": "حاول مدّ ساقك أكثر قليلاً.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.raise_arms_further": {
+        "file": "ar/cue.raise_arms_further.mp3",
+        "text": "حاول الرفع أعلى قليلاً.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.bend_elbows_further": {
+        "file": "ar/cue.bend_elbows_further.mp3",
+        "text": "حاول ثني المرفق أكثر قليلاً.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.too_fast": {
+        "file": "ar/cue.too_fast.mp3",
+        "text": "ببطء أكثر، كانت الحركة سريعة جداً لاحتسابها.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.hold_top": {
+        "file": "ar/cue.hold_top.mp3",
+        "text": "ارفع حتى الأعلى وابقَ ثانية واحدة.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.raise_arms_evenly": {
+        "file": "ar/cue.raise_arms_evenly.mp3",
+        "text": "حاول رفع الذراعين إلى نفس الارتفاع.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.keep_elbows_in": {
+        "file": "ar/cue.keep_elbows_in.mp3",
+        "text": "أبقِ مرفقيك قريبين من جسمك.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.sit_tall": {
+        "file": "ar/cue.sit_tall.mp3",
+        "text": "اجلس مستقيماً على الكرسي.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.keep_back_against_chair": {
+        "file": "ar/cue.keep_back_against_chair.mp3",
+        "text": "أبقِ ظهرك مسنداً إلى الكرسي.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.slow_down": {
+        "file": "ar/cue.slow_down.mp3",
+        "text": "تمهّل.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.control_the_return": {
+        "file": "ar/cue.control_the_return.mp3",
+        "text": "انزل ببطء.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.keep_hips_down": {
+        "file": "ar/cue.keep_hips_down.mp3",
+        "text": "أبقِ وركيك ثابتين على المقعد.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.stand_tall": {
+        "file": "ar/cue.stand_tall.mp3",
+        "text": "قف مستقيماً.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.keep_knee_straight": {
+        "file": "ar/cue.keep_knee_straight.mp3",
+        "text": "أبقِ ركبتك مستقيمة.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.how_are_you_feeling": {
+        "file": "ar/cue.how_are_you_feeling.mp3",
+        "text": "كيف تشعر؟",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "cue.session_stopped": {
+        "file": "ar/cue.session_stopped.mp3",
+        "text": "تم إيقاف الجلسة. استرح.",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.1": {
+        "file": "ar/count.1.mp3",
+        "text": "واحد",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.2": {
+        "file": "ar/count.2.mp3",
+        "text": "اثنان",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.3": {
+        "file": "ar/count.3.mp3",
+        "text": "ثلاثة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.4": {
+        "file": "ar/count.4.mp3",
+        "text": "أربعة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.5": {
+        "file": "ar/count.5.mp3",
+        "text": "خمسة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.6": {
+        "file": "ar/count.6.mp3",
+        "text": "ستة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.7": {
+        "file": "ar/count.7.mp3",
+        "text": "سبعة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.8": {
+        "file": "ar/count.8.mp3",
+        "text": "ثمانية",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.9": {
+        "file": "ar/count.9.mp3",
+        "text": "تسعة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.10": {
+        "file": "ar/count.10.mp3",
+        "text": "عشرة",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.11": {
+        "file": "ar/count.11.mp3",
+        "text": "أحد عشر",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.12": {
+        "file": "ar/count.12.mp3",
+        "text": "اثنا عشر",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.13": {
+        "file": "ar/count.13.mp3",
+        "text": "ثلاثة عشر",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.14": {
+        "file": "ar/count.14.mp3",
+        "text": "أربعة عشر",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      },
+      "count.15": {
+        "file": "ar/count.15.mp3",
+        "text": "خمسة عشر",
+        "voice": "ar-SA-ZariyahNeural",
+        "rate": "-8%"
+      }
+    },
+    "fr": {
+      "cue.session_ready": {
+        "file": "fr/cue.session_ready.mp3",
+        "text": "Votre séance est prête.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.get_ready": {
+        "file": "fr/cue.get_ready.mp3",
+        "text": "Préparez-vous.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.start": {
+        "file": "fr/cue.start.mp3",
+        "text": "Commencez.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.rest": {
+        "file": "fr/cue.rest.mp3",
+        "text": "Reposez-vous.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.next_exercise": {
+        "file": "fr/cue.next_exercise.mp3",
+        "text": "Exercice suivant.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.set_complete": {
+        "file": "fr/cue.set_complete.mp3",
+        "text": "Série terminée.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.session_complete": {
+        "file": "fr/cue.session_complete.mp3",
+        "text": "Séance terminée. Bravo.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_distance": {
+        "file": "fr/cue.setup_distance.mp3",
+        "text": "Reculez jusqu’à ce que je voie tout votre corps.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_side_view": {
+        "file": "fr/cue.setup_side_view.mp3",
+        "text": "Tournez-vous de côté par rapport au téléphone.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_seated_front": {
+        "file": "fr/cue.setup_seated_front.mp3",
+        "text": "Asseyez-vous face au téléphone. Le haut de votre corps et vos bras doivent être visibles.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_ready": {
+        "file": "fr/cue.setup_ready.mp3",
+        "text": "Parfait, je vous vois.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_lighting": {
+        "file": "fr/cue.setup_lighting.mp3",
+        "text": "La pièce est un peu sombre. Allumez une lumière si possible.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.cannot_see_leg": {
+        "file": "fr/cue.cannot_see_leg.mp3",
+        "text": "Je ne vois plus votre jambe.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.cannot_see_body": {
+        "file": "fr/cue.cannot_see_body.mp3",
+        "text": "Je ne vous vois plus. Replacez-vous devant le téléphone.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.tracking_restored": {
+        "file": "fr/cue.tracking_restored.mp3",
+        "text": "C’est bon, je vous revois.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.good": {
+        "file": "fr/cue.good.mp3",
+        "text": "Bien.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.excellent": {
+        "file": "fr/cue.excellent.mp3",
+        "text": "Excellent.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_going": {
+        "file": "fr/cue.keep_going.mp3",
+        "text": "Continuez.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.two_more": {
+        "file": "fr/cue.two_more.mp3",
+        "text": "Encore deux.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.last_one": {
+        "file": "fr/cue.last_one.mp3",
+        "text": "Dernière.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.extend_further": {
+        "file": "fr/cue.extend_further.mp3",
+        "text": "Essayez de tendre la jambe un peu plus.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.raise_arms_further": {
+        "file": "fr/cue.raise_arms_further.mp3",
+        "text": "Essayez de monter un peu plus haut.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.bend_elbows_further": {
+        "file": "fr/cue.bend_elbows_further.mp3",
+        "text": "Essayez de plier le coude un peu plus.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.too_fast": {
+        "file": "fr/cue.too_fast.mp3",
+        "text": "Plus lentement, ce mouvement était trop rapide pour être compté.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.hold_top": {
+        "file": "fr/cue.hold_top.mp3",
+        "text": "Montez jusqu’en haut et gardez la position une seconde.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.raise_arms_evenly": {
+        "file": "fr/cue.raise_arms_evenly.mp3",
+        "text": "Essayez de monter les deux bras à la même hauteur.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_elbows_in": {
+        "file": "fr/cue.keep_elbows_in.mp3",
+        "text": "Gardez les coudes près du corps.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.sit_tall": {
+        "file": "fr/cue.sit_tall.mp3",
+        "text": "Tenez-vous bien droit sur la chaise.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_back_against_chair": {
+        "file": "fr/cue.keep_back_against_chair.mp3",
+        "text": "Gardez le dos contre la chaise.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.slow_down": {
+        "file": "fr/cue.slow_down.mp3",
+        "text": "Ralentissez.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.control_the_return": {
+        "file": "fr/cue.control_the_return.mp3",
+        "text": "Redescendez lentement.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_hips_down": {
+        "file": "fr/cue.keep_hips_down.mp3",
+        "text": "Gardez les hanches posées.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.stand_tall": {
+        "file": "fr/cue.stand_tall.mp3",
+        "text": "Restez bien droit.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_knee_straight": {
+        "file": "fr/cue.keep_knee_straight.mp3",
+        "text": "Gardez le genou tendu.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.how_are_you_feeling": {
+        "file": "fr/cue.how_are_you_feeling.mp3",
+        "text": "Comment vous sentez-vous ?",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "cue.session_stopped": {
+        "file": "fr/cue.session_stopped.mp3",
+        "text": "Séance arrêtée. Reposez-vous.",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.1": {
+        "file": "fr/count.1.mp3",
+        "text": "un",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.2": {
+        "file": "fr/count.2.mp3",
+        "text": "deux",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.3": {
+        "file": "fr/count.3.mp3",
+        "text": "trois",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.4": {
+        "file": "fr/count.4.mp3",
+        "text": "quatre",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.5": {
+        "file": "fr/count.5.mp3",
+        "text": "cinq",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.6": {
+        "file": "fr/count.6.mp3",
+        "text": "six",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.7": {
+        "file": "fr/count.7.mp3",
+        "text": "sept",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.8": {
+        "file": "fr/count.8.mp3",
+        "text": "huit",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.9": {
+        "file": "fr/count.9.mp3",
+        "text": "neuf",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.10": {
+        "file": "fr/count.10.mp3",
+        "text": "dix",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.11": {
+        "file": "fr/count.11.mp3",
+        "text": "onze",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.12": {
+        "file": "fr/count.12.mp3",
+        "text": "douze",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.13": {
+        "file": "fr/count.13.mp3",
+        "text": "treize",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.14": {
+        "file": "fr/count.14.mp3",
+        "text": "quatorze",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      },
+      "count.15": {
+        "file": "fr/count.15.mp3",
+        "text": "quinze",
+        "voice": "fr-FR-DeniseNeural",
+        "rate": "-6%"
+      }
+    },
+    "en": {
+      "cue.session_ready": {
+        "file": "en/cue.session_ready.mp3",
+        "text": "Your session is ready.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.get_ready": {
+        "file": "en/cue.get_ready.mp3",
+        "text": "Get ready.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.start": {
+        "file": "en/cue.start.mp3",
+        "text": "Start.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.rest": {
+        "file": "en/cue.rest.mp3",
+        "text": "Rest.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.next_exercise": {
+        "file": "en/cue.next_exercise.mp3",
+        "text": "Next exercise.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.set_complete": {
+        "file": "en/cue.set_complete.mp3",
+        "text": "Set complete.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.session_complete": {
+        "file": "en/cue.session_complete.mp3",
+        "text": "Session complete. Well done.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_distance": {
+        "file": "en/cue.setup_distance.mp3",
+        "text": "Step back until I can see your whole body.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_side_view": {
+        "file": "en/cue.setup_side_view.mp3",
+        "text": "Turn so your side faces the phone.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_seated_front": {
+        "file": "en/cue.setup_seated_front.mp3",
+        "text": "Sit facing the phone. Your upper body and arms should be visible.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_ready": {
+        "file": "en/cue.setup_ready.mp3",
+        "text": "Perfect, I can see you.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.setup_lighting": {
+        "file": "en/cue.setup_lighting.mp3",
+        "text": "The room is a little dark. Turn on a light if you can.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.cannot_see_leg": {
+        "file": "en/cue.cannot_see_leg.mp3",
+        "text": "I can no longer see your leg.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.cannot_see_body": {
+        "file": "en/cue.cannot_see_body.mp3",
+        "text": "I can no longer see you. Please move back in front of the phone.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.tracking_restored": {
+        "file": "en/cue.tracking_restored.mp3",
+        "text": "Good, I can see you again.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.good": {
+        "file": "en/cue.good.mp3",
+        "text": "Good.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.excellent": {
+        "file": "en/cue.excellent.mp3",
+        "text": "Excellent.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_going": {
+        "file": "en/cue.keep_going.mp3",
+        "text": "Keep going.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.two_more": {
+        "file": "en/cue.two_more.mp3",
+        "text": "Two more.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.last_one": {
+        "file": "en/cue.last_one.mp3",
+        "text": "Last one.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.extend_further": {
+        "file": "en/cue.extend_further.mp3",
+        "text": "Try extending your leg a little further.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.raise_arms_further": {
+        "file": "en/cue.raise_arms_further.mp3",
+        "text": "Try raising a little higher.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.bend_elbows_further": {
+        "file": "en/cue.bend_elbows_further.mp3",
+        "text": "Try bending your elbow a little more.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.too_fast": {
+        "file": "en/cue.too_fast.mp3",
+        "text": "A little slower — that one was too quick to count.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.hold_top": {
+        "file": "en/cue.hold_top.mp3",
+        "text": "Go all the way up and hold for a second.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.raise_arms_evenly": {
+        "file": "en/cue.raise_arms_evenly.mp3",
+        "text": "Try to raise both arms to the same height.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_elbows_in": {
+        "file": "en/cue.keep_elbows_in.mp3",
+        "text": "Keep your elbows close to your body.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.sit_tall": {
+        "file": "en/cue.sit_tall.mp3",
+        "text": "Sit up tall in your chair.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_back_against_chair": {
+        "file": "en/cue.keep_back_against_chair.mp3",
+        "text": "Keep your back against the chair.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.slow_down": {
+        "file": "en/cue.slow_down.mp3",
+        "text": "Slow down.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.control_the_return": {
+        "file": "en/cue.control_the_return.mp3",
+        "text": "Lower slowly.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_hips_down": {
+        "file": "en/cue.keep_hips_down.mp3",
+        "text": "Keep your hips down.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.stand_tall": {
+        "file": "en/cue.stand_tall.mp3",
+        "text": "Stand tall.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.keep_knee_straight": {
+        "file": "en/cue.keep_knee_straight.mp3",
+        "text": "Keep your knee straight.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.how_are_you_feeling": {
+        "file": "en/cue.how_are_you_feeling.mp3",
+        "text": "How are you feeling?",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "cue.session_stopped": {
+        "file": "en/cue.session_stopped.mp3",
+        "text": "Session stopped. Please rest.",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.1": {
+        "file": "en/count.1.mp3",
+        "text": "one",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.2": {
+        "file": "en/count.2.mp3",
+        "text": "two",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.3": {
+        "file": "en/count.3.mp3",
+        "text": "three",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.4": {
+        "file": "en/count.4.mp3",
+        "text": "four",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.5": {
+        "file": "en/count.5.mp3",
+        "text": "five",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.6": {
+        "file": "en/count.6.mp3",
+        "text": "six",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.7": {
+        "file": "en/count.7.mp3",
+        "text": "seven",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.8": {
+        "file": "en/count.8.mp3",
+        "text": "eight",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.9": {
+        "file": "en/count.9.mp3",
+        "text": "nine",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.10": {
+        "file": "en/count.10.mp3",
+        "text": "ten",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.11": {
+        "file": "en/count.11.mp3",
+        "text": "eleven",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.12": {
+        "file": "en/count.12.mp3",
+        "text": "twelve",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.13": {
+        "file": "en/count.13.mp3",
+        "text": "thirteen",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.14": {
+        "file": "en/count.14.mp3",
+        "text": "fourteen",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      },
+      "count.15": {
+        "file": "en/count.15.mp3",
+        "text": "fifteen",
+        "voice": "en-GB-SoniaNeural",
+        "rate": "-6%"
+      }
+    }
+  }
+}

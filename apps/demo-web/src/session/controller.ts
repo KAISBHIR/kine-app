@@ -477,7 +477,7 @@ function handleEvent(ev: EngineEvent): void {
     // a silent miss feels like the app is broken.
     case 'rejectedRep': {
       if (!cueCooldownOk()) break;
-      showCue(ev.reason === 'tooFast' ? 'cue.slow_down' : 'cue.hold_top');
+      showCue(ev.reason === 'tooFast' ? 'cue.too_fast' : 'cue.hold_top');
       break;
     }
 

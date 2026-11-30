@@ -45,6 +45,8 @@ configureSession({
 });
 
 function begin(mode: 'session' | 'calibrate', origin: Origin): void {
+  // Called from the tap on "Start": the moment mobile browsers allow audio.
+  voice().unlock();
   els.startError.hidden = true;
   els.homeError.hidden = true;
   // Home runs the patient's programme (the physio's, or the demo one);

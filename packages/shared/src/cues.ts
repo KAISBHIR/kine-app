@@ -129,7 +129,7 @@ export const CUES: Cue[] = [
     { note: 'Fires on a partial rep. Must not sound like failure. Singular: one arm is enough.' },
   ),
   cue(
-    'cue.slow_down',
+    'cue.too_fast',
     'Plus lentement, ce mouvement était trop rapide pour être compté.',
     'ببطء أكثر، كانت الحركة سريعة جداً لاحتسابها.',
     'A little slower — that one was too quick to count.',
