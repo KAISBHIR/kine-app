@@ -18,6 +18,8 @@ import {
   guardAttempts,
   hashCode,
   hashPassword,
+  hashRecoveryKey,
+  newRecoveryKey,
   newCode,
   newToken,
   recordFailure,
@@ -52,14 +54,16 @@ export function proRoutes(r: Router): void {
       throw new HttpError(409, 'email_taken');
     }
     const hash = await hashPassword(password);
+    const recoveryKey = newRecoveryKey();
     const center = await one<{ id: string }>('insert into centers (name) values ($1) returning id', [centerName]);
     const staff = await one<{ id: string }>(
-      `insert into staff (center_id, email, name, password_hash, role) values ($1, $2, $3, $4, 'owner') returning id`,
-      [center!.id, mail, name, hash],
+      `insert into staff (center_id, email, name, password_hash, role, recovery_hash)
+       values ($1, $2, $3, $4, 'owner', $5) returning id`,
+      [center!.id, mail, name, hash, hashRecoveryKey(recoveryKey)],
     );
     await recordFailure(`signup:${ctx.ip}`); // counts sign-ups too: 5 centres per IP per 15 min
     await startSession(ctx, 'staff', staff!.id, center!.id);
-    return staffMe(staff!.id);
+    return { ...(await staffMe(staff!.id)), recoveryKey };
   });
 
   r.on('POST', '/staff/login', async (ctx) => {
@@ -88,7 +92,7 @@ export function proRoutes(r: Router): void {
   });
 
   r.on('GET', '/staff/me', async (ctx) => {
-    const s = await requireStaff(ctx);
+    const s = await requireStaff(ctx, { allowPasswordChange: true });
     return staffMe(s.staffId);
   });
 
@@ -551,7 +555,7 @@ interface PatientRow {
 }
 
 /** A patient of this centre, or 404 — never leaks another centre's patient. */
-async function ownPatient(centerId: string, id: string): Promise<PatientRow> {
+export async function ownPatient(centerId: string, id: string): Promise<PatientRow> {
   const p = await one<PatientRow>(
     `select id, first_name, last_name, birth_year, area, condition_note, locale, email,
             (password_hash is not null) as has_password, status, created_at
@@ -562,15 +566,23 @@ async function ownPatient(centerId: string, id: string): Promise<PatientRow> {
   return p;
 }
 
-async function staffMe(staffId: string): Promise<StaffMeDto> {
-  const row = await one<{ id: string; name: string; email: string; role: string; center_id: string; center_name: string }>(
-    `select s.id, s.name, s.email, s.role, c.id as center_id, c.name as center_name
+export async function staffMe(staffId: string): Promise<StaffMeDto> {
+  const row = await one<{
+    id: string;
+    name: string;
+    email: string;
+    role: 'owner' | 'physio';
+    must_change_password: boolean;
+    center_id: string;
+    center_name: string;
+  }>(
+    `select s.id, s.name, s.email, s.role, s.must_change_password, c.id as center_id, c.name as center_name
        from staff s join centers c on c.id = s.center_id where s.id = $1`,
     [staffId],
   );
   if (!row) throw new HttpError(401, 'unauthenticated');
   return {
-    staff: { id: row.id, name: row.name, email: row.email, role: row.role },
+    staff: { id: row.id, name: row.name, email: row.email, role: row.role, mustChangePassword: row.must_change_password },
     center: { id: row.center_id, name: row.center_name },
   };
 }

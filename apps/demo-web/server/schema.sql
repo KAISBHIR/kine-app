@@ -135,3 +135,8 @@ create table if not exists login_attempts (
   created_at  timestamptz not null default now()
 );
 create index if not exists login_attempts_key_idx on login_attempts(key, created_at);
+
+-- v2 (2026-11-30): password recovery without email, team members.
+alter table staff add column if not exists recovery_hash text;
+alter table staff add column if not exists must_change_password boolean not null default false;
+alter table staff add column if not exists created_by uuid;

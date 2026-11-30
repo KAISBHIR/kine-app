@@ -18,8 +18,14 @@ const restart = {
   setup(b) {
     b.onEnd((result) => {
       if (result.errors.length) return;
-      child?.kill();
-      child = spawn(process.execPath, ['--env-file=.env.local', outfile], { cwd: app, stdio: 'inherit' });
+      const start = () => {
+        child = spawn(process.execPath, ['--env-file=.env.local', outfile], { cwd: app, stdio: 'inherit' });
+      };
+      // Wait for the old server to release the port before starting the new one.
+      if (child && child.exitCode === null) {
+        child.once('exit', start);
+        child.kill();
+      } else start();
     });
   },
 };

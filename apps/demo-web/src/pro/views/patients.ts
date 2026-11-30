@@ -3,21 +3,23 @@ import { get } from '../../api/client';
 import { localDateOf } from '../../api/schedule';
 import { relativeDay } from '../../app/format';
 import { pt } from '../strings';
-import { avatar, esc, failure, icon, loading, qualityChip, render, statusChip } from '../ui';
+import { avatar, esc, failure, icon, loading, qualityChip, render, statusChip, navId, stale } from '../ui';
 
 type Filter = 'all' | 'review' | 'missed';
 let filter: Filter = 'all';
 let query = '';
 
 export async function showPatients(): Promise<void> {
+  const nav = navId();
   loading();
   let list: PatientListItemDto[];
   try {
     list = await get<PatientListItemDto[]>(`/pro/patients?today=${localDateOf()}`);
   } catch (e) {
-    failure(e);
+    if (!stale(nav)) failure(e);
     return;
   }
+  if (stale(nav)) return;
 
   const el = render(`
     <header class="pro-head">

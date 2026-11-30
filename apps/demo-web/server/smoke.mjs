@@ -169,5 +169,71 @@ check('"sign out everywhere" ends the patient sessions', r.status === 401, r);
 r = await new Client().call('POST', '/patient/join', { token: link.secret });
 check('a revoked link no longer works', r.status === 401, r);
 
+// --- recovery without email ---------------------------------------------------
+const owner2 = new Client();
+const ownerEmail = `owner2-${stamp}@example.test`;
+r = await owner2.call('POST', '/staff/signup', { centerName: 'Centre Deux', name: 'Dr Deux', email: ownerEmail, password: 'premier-motdepasse' });
+const key1 = r.json?.recoveryKey;
+check('a new centre gets a one-time recovery key', /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/.test(key1 ?? ''), r.json);
+r = await owner2.call('GET', '/staff/me');
+check('the recovery key is never shown again', r.status === 200 && !('recoveryKey' in (r.json ?? {})), r.json);
+r = await new Client().call('POST', '/staff/recover', { email: ownerEmail, recoveryKey: 'AAAA-BBBB-CCCC-DDDD', newPassword: 'nouveau-motdepasse' });
+check('a wrong recovery key is refused', r.status === 401, r);
+const recovered = new Client();
+r = await recovered.call('POST', '/staff/recover', { email: ownerEmail, recoveryKey: key1.toLowerCase().replaceAll('-', ' '), newPassword: 'nouveau-motdepasse' });
+check('the recovery key resets the password (typing-tolerant)', r.status === 200 && r.json?.recoveryKey && r.json.recoveryKey !== key1, r);
+r = await owner2.call('GET', '/staff/me');
+check('recovery signs out the other devices', r.status === 401, r);
+r = await new Client().call('POST', '/staff/recover', { email: ownerEmail, recoveryKey: key1, newPassword: 'encore-un-autre' });
+check('a recovery key works only once', r.status === 401, r);
+r = await new Client().call('POST', '/staff/login', { email: ownerEmail, password: 'premier-motdepasse' });
+check('the old password no longer works', r.status === 401, r);
+
+// --- team ---------------------------------------------------------------------
+const colleagueEmail = `physio-${stamp}@example.test`;
+r = await physio.call('POST', '/pro/team', { name: 'Yassine K.', email: colleagueEmail, password: 'temporaire-123' });
+check('the owner adds a colleague', r.status === 200 && !!r.json?.id, r);
+const colleagueId = r.json?.id;
+const colleague = new Client();
+r = await colleague.call('POST', '/staff/login', { email: colleagueEmail, password: 'temporaire-123' });
+check('the colleague signs in and must change the password', r.status === 200 && r.json?.staff?.mustChangePassword === true, r.json);
+r = await colleague.call('GET', `/pro/overview?today=${today}`);
+check('nothing else works before the change', r.status === 403 && r.json?.error === 'password_change_required', r);
+r = await colleague.call('POST', '/staff/password', { currentPassword: 'temporaire-123', newPassword: 'mon-propre-mdp' });
+check('the colleague sets their own password', r.status === 200 && r.json?.staff?.mustChangePassword === false, r.json);
+r = await colleague.call('GET', `/pro/overview?today=${today}`);
+check('the colleague sees the centre', r.status === 200 && r.json?.kpis?.activePatients === 1, r.json?.kpis);
+r = await colleague.call('PUT', `/pro/sessions/${sessionId}/review`, { rating: 5, status: 'good', commentPatient: 'Parfait.', noteInternal: '' });
+check('a colleague can review sessions', r.status === 200, r);
+r = await colleague.call('POST', '/pro/team', { name: 'X Y', email: `x-${stamp}@example.test`, password: 'abcdefgh' });
+check('a colleague cannot manage the team', r.status === 403, r);
+r = await colleague.call('DELETE', `/pro/patients/${patientId}`, { confirmName: 'Amina' });
+check('a colleague cannot erase a patient', r.status === 403, r);
+
+// --- data rights --------------------------------------------------------------
+r = await physio.call('GET', `/pro/patients/${patientId}/export`);
+check('the owner exports the whole patient file', r.status === 200 && r.json?.sessions?.length === 1 && !!r.json.sessions[0].skeleton && r.json.programs?.length >= 1, r.json && { sessions: r.json.sessions?.length });
+// A phone signed in right before the erasure, to prove it gets signed out.
+const freshCode = (await physio.call('POST', `/pro/patients/${patientId}/access`, { kind: 'code' })).json;
+const patient3 = new Client();
+await patient3.call('POST', '/patient/code', { code: freshCode.secret });
+r = await patient3.call('GET', `/patient/me?today=${today}`);
+check('a phone is signed in before the erasure', r.status === 200, r);
+r = await physio.call('DELETE', `/pro/patients/${patientId}`, { confirmName: 'Fatima' });
+check('erasure needs the right name typed', r.status === 400, r);
+r = await physio.call('DELETE', `/pro/patients/${patientId}`, { confirmName: 'amina' });
+check('the owner erases the patient', r.status === 200, r);
+r = await physio.call('GET', `/pro/patients/${patientId}?today=${today}`);
+check('nothing of the patient remains', r.status === 404, r);
+r = await physio.call('GET', `/pro/sessions/${sessionId}`);
+check('their sessions are gone too', r.status === 404, r);
+r = await patient3.call('GET', `/patient/me?today=${today}`);
+check('their phones are signed out', r.status === 401, r);
+
+r = await physio.call('DELETE', `/pro/team/${colleagueId}`);
+check('the owner removes the colleague', r.status === 200, r);
+r = await colleague.call('GET', `/pro/overview?today=${today}`);
+check('a removed colleague is signed out', r.status === 401, r);
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

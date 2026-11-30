@@ -1,10 +1,11 @@
 import type { PatientDetailDto } from '../../api/types';
-import { get, patch } from '../../api/client';
+import { del, get, patch } from '../../api/client';
+import type { PatientExportDto } from '../../api/types';
 import { dayOfWeek, localDateOf } from '../../api/schedule';
 import { formatDate, formatTime, relativeDay } from '../../app/format';
-import { go } from '../main';
+import { go, staff } from '../main';
 import { pt, type ProKey } from '../strings';
-import { avatar, busy, errorMessage, esc, failure, icon, loading, qualityChip, render, statusChip, toast } from '../ui';
+import { avatar, busy, errorMessage, esc, failure, icon, loading, qualityChip, render, statusChip, toast, navId, stale } from '../ui';
 import { renderAccess } from './access';
 import { AREAS, LANGS } from './newPatient';
 import { renderProgramEditor } from './program';
@@ -12,14 +13,16 @@ import { renderProgramEditor } from './program';
 export type PatientTab = 'follow' | 'program' | 'access' | 'info';
 
 export async function showPatient(id: string, tab: PatientTab): Promise<void> {
+  const nav = navId();
   loading();
   let d: PatientDetailDto;
   try {
     d = await get<PatientDetailDto>(`/pro/patients/${encodeURIComponent(id)}?today=${localDateOf()}`);
   } catch (e) {
-    failure(e);
+    if (!stale(nav)) failure(e);
     return;
   }
+  if (stale(nav)) return;
   const p = d.patient;
   const age = p.birthYear ? new Date().getFullYear() - p.birthYear : null;
   const tabs: Array<[PatientTab, ProKey]> = [
@@ -180,7 +183,25 @@ function renderInfo(box: HTMLElement, d: PatientDetailDto): void {
       <label class="field"><span class="field__label">${esc(pt('new.condition'))}</span>
         <textarea class="input textarea" name="conditionNote" rows="4" maxlength="2000">${esc(p.conditionNote)}</textarea></label>
       <div class="form-actions"><button class="btn btn--primary" type="submit">${esc(pt('info.save'))}</button></div>
-    </form>`;
+    </form>
+    <section class="card danger">
+      <h2 class="card__title">${esc(pt('danger.title'))}</h2>
+      ${
+        staff().staff.role === 'owner'
+          ? `<div class="danger__row">
+               <p>${esc(pt('danger.exportLead'))}</p>
+               <button type="button" id="p-export" class="btn btn--secondary">${esc(pt('danger.export'))}</button>
+             </div>
+             <div class="danger__row danger__row--erase">
+               <p>${esc(pt('danger.deleteLead'))}</p>
+               <label class="field"><span class="field__label">${esc(pt('danger.deleteType', { name: p.firstName }))}</span>
+                 <input id="p-erase-name" class="input" autocomplete="off" spellcheck="false" /></label>
+               <button type="button" id="p-erase" class="btn btn--danger" disabled>${esc(pt('danger.delete'))}</button>
+             </div>`
+          : `<p class="pro-muted">${esc(pt('danger.ownerOnly'))}</p>`
+      }
+    </section>`;
+  wireDanger(box, d);
   const form = box.querySelector<HTMLFormElement>('#pinfo')!;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -200,6 +221,43 @@ function renderInfo(box: HTMLElement, d: PatientDetailDto): void {
         toast(pt('info.saved'));
         if (v.status === 'archived') go('#/patients');
         else go(`#/patients/${p.id}`);
+      } catch (err) {
+        toast(errorMessage(err));
+      }
+    });
+  });
+}
+
+/** Owner-only: export the whole file, or erase it after typing the first name. */
+function wireDanger(box: HTMLElement, d: PatientDetailDto): void {
+  const p = d.patient;
+  box.querySelector<HTMLButtonElement>('#p-export')?.addEventListener('click', (e) => {
+    void busy(e.currentTarget as HTMLButtonElement, async () => {
+      try {
+        const data = await get<PatientExportDto>(`/pro/patients/${p.id}/export`);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const slug = `${p.firstName}-${p.lastName}`.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        a.download = `patient-${slug || p.id}-${localDateOf()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      } catch (err) {
+        toast(errorMessage(err));
+      }
+    });
+  });
+  const input = box.querySelector<HTMLInputElement>('#p-erase-name');
+  const erase = box.querySelector<HTMLButtonElement>('#p-erase');
+  input?.addEventListener('input', () => {
+    erase!.disabled = input.value.trim().toLowerCase() !== p.firstName.trim().toLowerCase();
+  });
+  erase?.addEventListener('click', () => {
+    void busy(erase, async () => {
+      try {
+        await del(`/pro/patients/${p.id}`, { confirmName: input!.value });
+        toast(pt('danger.deleted'));
+        go('#/patients');
       } catch (err) {
         toast(errorMessage(err));
       }

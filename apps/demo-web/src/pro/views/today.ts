@@ -4,7 +4,7 @@ import { localDateOf } from '../../api/schedule';
 import { formatDate, formatDuration, formatTime, relativeDay } from '../../app/format';
 import { go, setReviewBadge, staff } from '../main';
 import { pt } from '../strings';
-import { avatar, esc, failure, icon, loading, qualityChip, render, statusChip } from '../ui';
+import { avatar, esc, failure, icon, loading, qualityChip, render, statusChip, navId, stale } from '../ui';
 
 /** The review queue, kept so the review screen can offer "save and next". */
 let queue: string[] = [];
@@ -19,14 +19,16 @@ export function setReviewQueue(ids: string[]): void {
 }
 
 export async function showToday(): Promise<void> {
+  const nav = navId();
   loading();
   let o: OverviewDto;
   try {
     o = await get<OverviewDto>(`/pro/overview?today=${localDateOf()}`);
   } catch (e) {
-    failure(e);
+    if (!stale(nav)) failure(e);
     return;
   }
+  if (stale(nav)) return;
   setReviewQueue(o.toReview.map((s) => s.id));
   const k = o.kpis;
   // The whole name: a first word is often a title ("Dr Sarah Haddad").

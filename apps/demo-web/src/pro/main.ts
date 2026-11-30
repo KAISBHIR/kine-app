@@ -9,8 +9,9 @@ import type { StaffMeDto } from '../api/types';
 import { ApiError, get, post } from '../api/client';
 import { getLocale, loadStoredLocale, setLocale } from '../i18n';
 import { pt } from './strings';
-import { esc, icon } from './ui';
-import { showAuth } from './views/auth';
+import { esc, icon, nextNav } from './ui';
+import { enter, showAuth } from './views/auth';
+import { showSettings } from './views/settings';
 import { showToday } from './views/today';
 import { showPatients } from './views/patients';
 import { showNewPatient } from './views/newPatient';
@@ -36,6 +37,7 @@ export function go(hash: string): void {
 
 async function route(): Promise<void> {
   if (!me) return;
+  nextNav();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   markNav(parts[0] ?? 'today');
   const [a, b, c] = parts;
@@ -43,6 +45,7 @@ async function route(): Promise<void> {
   if (a === 'patients') return showPatients();
   if (a === 'new') return showNewPatient();
   if (a === 'sessions' && b) return showSession(b);
+  if (a === 'settings') return showSettings();
   return showToday();
 }
 
@@ -82,6 +85,7 @@ function shell(): void {
           ${navLink('today', 'today')}
           ${navLink('patients', 'patients')}
           <a class="side__link side__link--new" href="#/new" data-nav="new">${icon('plus')}<span>${esc(pt('nav.new'))}</span></a>
+          <a class="side__link side__link--settings" href="#/settings" data-nav="settings">${icon('settings')}<span>${esc(pt('nav.settings'))}</span></a>
         </nav>
         <div class="side__foot">
           <div class="langswitch" role="group" aria-label="Langue / Language">
@@ -130,6 +134,13 @@ function applyTheme(theme: 'light' | 'dark'): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0f1518' : '#f3f6f7');
 }
 
+/** After the centre name changes: same page, new header. */
+export function refreshShell(dto: StaffMeDto): void {
+  me = dto;
+  shell();
+  markNav(location.hash.replace(/^#\/?/, '').split('/')[0] ?? 'today');
+}
+
 export async function signedIn(dto: StaffMeDto): Promise<void> {
   me = dto;
   shell();
@@ -145,7 +156,7 @@ async function boot(): Promise<void> {
   }
   setLocale(loadStoredLocale() ?? 'fr');
   try {
-    await signedIn(await get<StaffMeDto>('/staff/me'));
+    await enter(await get<StaffMeDto>('/staff/me'));
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) showAuth('login');
     else showAuth('login', e);

@@ -80,8 +80,29 @@ export interface UploadSessionBody {
 // --- staff side ---------------------------------------------------------------
 
 export interface StaffMeDto {
-  staff: { id: string; name: string; email: string; role: string };
+  staff: { id: string; name: string; email: string; role: 'owner' | 'physio'; mustChangePassword: boolean };
   center: { id: string; name: string };
+  /** Only right after creating a centre or regenerating it: shown once. */
+  recoveryKey?: string;
+}
+
+export interface TeamMemberDto {
+  id: string;
+  name: string;
+  email: string;
+  role: 'owner' | 'physio';
+  mustChangePassword: boolean;
+  createdAt: string;
+  reviews: number;
+}
+
+/** Everything the centre holds about one patient (right of access). */
+export interface PatientExportDto {
+  exportedAt: string;
+  center: string;
+  patient: PatientDetailDto['patient'];
+  programs: Array<ProgramDto & { active: boolean; createdAt: string }>;
+  sessions: Array<SessionDetailDto>;
 }
 
 export type DayStatus = 'done' | 'missed' | 'planned' | 'rest' | 'extra';

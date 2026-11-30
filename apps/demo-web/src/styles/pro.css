@@ -1406,3 +1406,160 @@ a.btn {
   padding: 0 14px;
   font-size: 15px;
 }
+
+/* --- settings, recovery key, danger zone ------------------------------------ */
+
+.sub {
+  font-size: var(--fs-md);
+  font-weight: 750;
+}
+
+.form--inline {
+  flex-direction: row;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.form--inline .field {
+  min-width: 240px;
+}
+
+.team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.team__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 10px var(--s3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+}
+
+.team__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.team__body small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.team__add {
+  margin-top: var(--s3);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.auth--single {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+  background: var(--bg);
+}
+
+.auth--single .auth__panel {
+  margin: 0 auto;
+  border-radius: var(--r-xl);
+}
+
+.keypanel__icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--warn-bg);
+}
+
+.keypanel__icon svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--mid);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.keypanel__key {
+  margin: var(--s2) 0;
+  padding: var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 2px dashed var(--border-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  user-select: all;
+}
+
+.keypanel__confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.keypanel__confirm input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
+}
+
+.input--key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.danger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: 820px;
+  border-color: color-mix(in srgb, var(--low) 30%, var(--border));
+}
+
+.danger__row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.danger__row p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.danger__row--erase {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.danger__row .field {
+  width: 100%;
+  max-width: 360px;
+}
+
+.btn--danger {
+  background: var(--low);
+  color: #ffffff;
+}
+
+.btn--danger:disabled {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+

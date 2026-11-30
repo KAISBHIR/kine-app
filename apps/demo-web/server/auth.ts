@@ -42,6 +42,28 @@ export function hashCode(code: string): string {
   return createHash('sha256').update(`${pepper}:code:${code}`).digest('hex');
 }
 
+/**
+ * A recovery key, shown once when the centre is created: the way back in for
+ * a physio who forgot her password, without depending on email delivery.
+ * 16 characters from an alphabet with no look-alikes (0/O, 1/I/L) ≈ 80 bits.
+ */
+const RECOVERY_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export function newRecoveryKey(): string {
+  const bytes = randomBytes(16);
+  let out = '';
+  for (let i = 0; i < 16; i++) {
+    out += RECOVERY_ALPHABET[bytes[i]! % RECOVERY_ALPHABET.length];
+    if (i % 4 === 3 && i < 15) out += '-';
+  }
+  return out;
+}
+
+export function hashRecoveryKey(key: string): string {
+  const normalized = key.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const pepper = process.env.ACCESS_CODE_PEPPER ?? process.env.POSTGRES_PASSWORD ?? 'dev-pepper';
+  return createHash('sha256').update(`${pepper}:recovery:${normalized}`).digest('hex');
+}
+
 export function newToken(): string {
   return randomBytes(32).toString('base64url');
 }
@@ -55,6 +77,7 @@ export function newCode(): string {
 export interface StaffSession {
   staffId: string;
   centerId: string;
+  role: 'owner' | 'physio';
 }
 
 export interface PatientSession {
@@ -96,10 +119,28 @@ async function lookup(ctx: Ctx, role: 'staff' | 'patient'): Promise<{ subject_id
   );
 }
 
-export async function requireStaff(ctx: Ctx): Promise<StaffSession> {
+/**
+ * A signed-in staff member. A colleague created with a temporary password
+ * must replace it before using anything else — enforced here, not only in
+ * the interface.
+ */
+export async function requireStaff(ctx: Ctx, opts: { allowPasswordChange?: boolean } = {}): Promise<StaffSession> {
   const s = await lookup(ctx, 'staff');
   if (!s) throw new HttpError(401, 'unauthenticated');
-  return { staffId: s.subject_id, centerId: s.center_id };
+  const st = await one<{ role: 'owner' | 'physio'; must_change_password: boolean }>(
+    'select role, must_change_password from staff where id = $1',
+    [s.subject_id],
+  );
+  if (!st) throw new HttpError(401, 'unauthenticated');
+  if (st.must_change_password && !opts.allowPasswordChange) throw new HttpError(403, 'password_change_required');
+  return { staffId: s.subject_id, centerId: s.center_id, role: st.role };
+}
+
+/** The centre owner only: team, deletion, centre settings. */
+export async function requireOwner(ctx: Ctx): Promise<StaffSession> {
+  const s = await requireStaff(ctx);
+  if (s.role !== 'owner') throw new HttpError(403, 'owner_only');
+  return s;
 }
 
 export async function requirePatient(ctx: Ctx): Promise<PatientSession> {

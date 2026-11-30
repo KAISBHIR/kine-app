@@ -148,12 +148,13 @@ export function renderAccess(box: HTMLElement, d: PatientDetailDto): void {
   });
 }
 
-/** Easy to read out and type for an older patient: no 0/O, 1/l confusions. */
-function readablePassword(): string {
+/** Easy to read out and type: syllables and two digits, no 0/O or 1/l confusions. */
+export function readablePassword(minLength = 8): string {
   const syll = ['ba', 'ce', 'di', 'fo', 'gu', 'ka', 'le', 'mi', 'no', 'pa', 're', 'si', 'tu', 'va', 'zo'];
-  const bytes = crypto.getRandomValues(new Uint8Array(4));
-  const word = [0, 1, 2].map((i) => syll[bytes[i]! % syll.length]).join('');
-  return `${word}${20 + (bytes[3]! % 79)}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let word = '';
+  for (let i = 0; word.length < minLength - 2; i++) word += syll[bytes[i]! % syll.length];
+  return `${word}${20 + (bytes[11]! % 79)}`;
 }
 
 /** A one-page sheet the physio hands over: QR, steps, and the code if one was just made. */

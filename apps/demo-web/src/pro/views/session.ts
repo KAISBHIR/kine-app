@@ -8,7 +8,7 @@ import { inflateTrack, repMarkers } from '../../store/record';
 import { correctionsHtml, exerciseCard } from '../../ui/report';
 import { go } from '../main';
 import { pt, type ProKey } from '../strings';
-import { busy, errorMessage, esc, failure, icon, loading, render, toast } from '../ui';
+import { busy, errorMessage, esc, failure, icon, loading, render, toast, navId, stale } from '../ui';
 import { reviewQueue, setReviewQueue } from './today';
 
 let replay: SkeletonReplay | null = null;
@@ -16,14 +16,16 @@ let replay: SkeletonReplay | null = null;
 export async function showSession(id: string): Promise<void> {
   replay?.destroy();
   replay = null;
+  const nav = navId();
   loading();
   let s: SessionDetailDto;
   try {
     s = await get<SessionDetailDto>(`/pro/sessions/${encodeURIComponent(id)}`);
   } catch (e) {
-    failure(e);
+    if (!stale(nav)) failure(e);
     return;
   }
+  if (stale(nav)) return;
   // Opened from a link rather than the queue: load the queue for "save and next".
   if (reviewQueue().length === 0) {
     void get<OverviewDto>(`/pro/overview?today=${localDateOf()}`)
