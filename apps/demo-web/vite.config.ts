@@ -17,6 +17,14 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // The API runs separately in dev (npm run dev:api); same origin for cookies.
+    proxy: { '/api': 'http://localhost:8787' },
+  },
+  build: {
+    rollupOptions: {
+      // Two pages: the patient app (/) and the physio dashboard (/pro).
+      input: { main: r('./index.html'), pro: r('./pro.html') },
+    },
   },
   optimizeDeps: {
     exclude: ['@mediapipe/tasks-vision'],

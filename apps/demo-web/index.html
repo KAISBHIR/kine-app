@@ -51,6 +51,57 @@
     </div>
 
     <main>
+      <!-- Welcome: how a patient of a centre gets in (or tries the demo) -->
+      <section id="screen-welcome" class="screen page" hidden>
+        <div class="hero hero--welcome">
+          <svg class="hero__art" viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="80" cy="80" r="74" class="hero__halo" />
+            <path d="M80 112 A 32 32 0 0 0 112 80" class="hero__arc" />
+            <circle cx="80" cy="44" r="10" class="hero__fig" />
+            <path d="M80 58v42M80 64 112 52M80 64 48 76M80 100l-14 26M80 100l14 26" class="hero__limb" />
+          </svg>
+          <p class="hero__hello" data-i18n="welcome.eyebrow">Rééducation à domicile</p>
+          <h1 class="hero__title" data-i18n="welcome.title">Bienvenue</h1>
+          <p class="hero__lead" data-i18n="welcome.lead">Votre kinésithérapeute vous a donné un accès. Choisissez celui que vous avez.</p>
+        </div>
+
+        <div class="ways">
+          <div class="way">
+            <span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5h1.5M18.5 14h2"/></svg></span>
+            <div class="way__body">
+              <h2 class="way__title" data-i18n="welcome.qrTitle">J’ai un QR code ou un lien</h2>
+              <p class="way__text" data-i18n="welcome.qrText">Scannez le QR code avec l’appareil photo du téléphone, ou ouvrez le lien reçu. L’application s’ouvre directement sur votre programme.</p>
+            </div>
+          </div>
+
+          <form id="form-code" class="way" autocomplete="off">
+            <span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="3"/><path d="M7 12h.01M10.5 12h.01M14 12h.01M17.5 12h.01"/></svg></span>
+            <div class="way__body">
+              <h2 class="way__title" data-i18n="welcome.codeTitle">J’ai un code à 6 chiffres</h2>
+              <input id="code-input" class="input input--code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123 456" aria-label="Code" data-i18n-aria="welcome.codeTitle" />
+              <button class="btn btn--primary btn--block" type="submit" data-i18n="welcome.codeGo">Valider le code</button>
+            </div>
+          </form>
+
+          <form id="form-email" class="way">
+            <span class="way__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4 7.5 8 6 8-6"/></svg></span>
+            <div class="way__body">
+              <h2 class="way__title" data-i18n="welcome.emailTitle">J’ai un email et un mot de passe</h2>
+              <input id="email-input" class="input" type="email" autocomplete="username" data-i18n-placeholder="welcome.emailPh" />
+              <input id="password-input" class="input" type="password" autocomplete="current-password" data-i18n-placeholder="welcome.passwordPh" />
+              <button class="btn btn--secondary btn--block" type="submit" data-i18n="welcome.emailGo">Se connecter</button>
+            </div>
+          </form>
+        </div>
+
+        <p id="welcome-error" class="error" role="alert" hidden></p>
+
+        <div class="welcome-foot">
+          <a class="link" href="/pro" data-i18n="welcome.pro">Je suis kinésithérapeute → Espace pro</a>
+          <button id="btn-demo" class="link" data-i18n="welcome.demo">Essayer sans compte (démo)</button>
+        </div>
+      </section>
+
       <!-- Language -->
       <section id="screen-language" class="screen page" hidden>
         <header class="page__head">
@@ -133,7 +184,8 @@
             <path d="M80 58v42M80 64 112 52M80 64 48 76M80 100l-14 26M80 100l14 26" class="hero__limb" />
           </svg>
           <p class="hero__hello" id="home-greeting">Bonjour</p>
-          <h1 class="hero__title" data-i18n="home.ready">Votre séance est prête</h1>
+          <h1 class="hero__title" id="home-title" data-i18n="home.ready">Votre séance est prête</h1>
+          <p id="home-center" class="hero__center" hidden></p>
           <div class="hero__meta">
             <span id="home-session-info" class="hero__pill">—</span>
             <span class="hero__pill" data-i18n="position.seated">Assis</span>
@@ -144,6 +196,20 @@
           </button>
         </div>
         <p id="home-error" class="error" hidden></p>
+
+        <div id="home-feedback" class="feedback" hidden>
+          <div class="feedback__head">
+            <span class="feedback__avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>
+            <div>
+              <p class="feedback__title" id="home-feedback-title">—</p>
+              <p class="feedback__date" id="home-feedback-date">—</p>
+            </div>
+            <span id="home-feedback-stars"></span>
+          </div>
+          <p id="home-feedback-text" class="feedback__text">—</p>
+        </div>
+
+        <p id="home-plan-note" class="plan-note" hidden></p>
 
         <button id="home-last" class="home-last" type="button" hidden>
           <span class="home-last__icon" aria-hidden="true">
@@ -160,7 +226,7 @@
         <ul class="trust">
           <li class="trust__item">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>
-            <span data-i18n="home.trustPrivate">Aucune vidéo ne quitte votre téléphone</span>
+            <span data-i18n="home.trustPrivate">Aucune vidéo sans votre accord</span>
           </li>
           <li class="trust__item">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
@@ -193,6 +259,7 @@
 
         <div class="link-row">
           <button id="btn-home-edit-profile" class="link" data-i18n="home.editProfile">Modifier le profil</button>
+          <button id="btn-home-signout" class="link" data-i18n="home.signout" hidden>Se déconnecter</button>
           <button id="btn-home-language" class="link" data-i18n="home.language" hidden>Langue</button>
           <button id="btn-home-advanced" class="link" data-i18n="home.advanced">Options avancées</button>
         </div>
@@ -350,6 +417,18 @@
           <span id="done-saved-text">—</span>
         </p>
 
+        <div id="done-feedback" class="feedback" hidden>
+          <div class="feedback__head">
+            <span class="feedback__avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>
+            <div>
+              <p class="feedback__title" id="done-feedback-title">—</p>
+              <p class="feedback__date" id="done-feedback-date">—</p>
+            </div>
+            <span id="done-feedback-stars"></span>
+          </div>
+          <p id="done-feedback-text" class="feedback__text">—</p>
+        </div>
+
         <h2 class="section-title" data-i18n="done.perExercise">Détail par exercice</h2>
         <ul id="sum-exercises" class="ex-results"></ul>
         <p class="fineprint fineprint--center" data-i18n="done.romDisclaimer">Valeur indicative issue de la caméra — ce n’est pas une mesure clinique.</p>
@@ -401,7 +480,7 @@
         <button id="btn-history-back" class="back-link" data-i18n="nav.back">← Retour</button>
         <header class="page__head">
           <h1 data-i18n="history.title">Mes séances</h1>
-          <p class="lead" data-i18n="history.lead">Enregistrées sur ce téléphone uniquement.</p>
+          <p class="lead" data-i18n="history.lead">Vos séances, enregistrées sur ce téléphone.</p>
         </header>
 
         <div id="history-trend" class="card trend" hidden></div>

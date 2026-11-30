@@ -1,4 +1,8 @@
-import { say, type ExerciseRecord, type SessionRecord } from '@kine/shared';
+import { say, type SessionRecord } from '@kine/shared';
+import type { ReviewDto } from '../api/types';
+import { localDateOf } from '../api/schedule';
+import { account } from '../patient/account';
+import { enqueue, flushOutbox, onSendState } from '../patient/sync';
 import { els } from '../app/dom';
 import { chartsRange } from '../app/exercise';
 import {
@@ -11,8 +15,8 @@ import {
   safeExerciseName,
 } from '../app/format';
 import { onScreenChange, showScreen, stage } from '../app/router';
-import { exerciseIllustration } from '../illustrations';
 import { getLocale, t } from '../i18n';
+import { correctionsHtml, exerciseCard, starsHtml } from '../ui/report';
 import { ARM_INDICES, SkeletonReplay, fitFramesToBody } from '../replay';
 import { clipExtension, renderReplayClip } from '../share/replayClip';
 import { fileStem, shareFiles, shareText, summaryText } from '../share/share';
@@ -22,7 +26,7 @@ import { inflateTrack, repMarkers } from '../store/record';
 import { videoFileExtension } from '../videoRecorder';
 import { voice } from '../voice';
 
-type SaveState = 'saving' | 'saved' | 'failed' | 'stored';
+type SaveState = 'saving' | 'saved' | 'failed' | 'stored' | 'sending' | 'sent' | 'queued' | 'sendFailed';
 
 interface View {
   record: SessionRecord;
@@ -74,7 +78,7 @@ export function configureSummary(opts: { onBack: () => void; onNewSession: () =>
  */
 export function showSummary(
   record: SessionRecord,
-  opts: { fresh: true; video: Promise<Blob | null> } | { fresh: false },
+  opts: { fresh: true; video: Promise<Blob | null> } | { fresh: false; review?: ReviewDto | null },
 ): void {
   teardown();
   view = {
@@ -113,11 +117,20 @@ export function showSummary(
         if (view?.record === record) setSaveState('saved');
       } catch {
         if (view?.record === record) setSaveState('failed');
+        return;
+      }
+      // A patient of a centre: the session goes to the physio too.
+      const me = account();
+      if (me) {
+        await enqueue(record.id, localDateOf(new Date(record.startedAt)), me.program?.id ?? null);
+        if (view?.record === record) setSaveState('sending');
+        void flushOutbox();
       }
     });
   } else {
     els.doneSaved.hidden = false;
     setSaveState('stored');
+    showFeedback(opts.review ?? null);
     if (record.video) {
       void sessionStore.getVideo(record.id).then((blob) => {
         if (blob && view?.record === record) showCameraVideo(blob);
@@ -142,6 +155,7 @@ export function rerenderSummary(): void {
 }
 
 function teardown(): void {
+  els.doneFeedback.hidden = true;
   if (!view) return;
   view.abort.abort();
   view.replay?.destroy();
@@ -175,170 +189,46 @@ function render(): void {
 
   els.sumExercises.innerHTML = '';
   for (const ex of record.exercises) els.sumExercises.append(exerciseCard(ex));
-  renderCorrections(record);
+  const corr = correctionsHtml(record);
+  els.sumCues.hidden = corr === null;
+  els.sumCues.innerHTML = corr ?? '';
 }
 
-function setSaveState(state: SaveState): void {
+function setSaveState(state: SaveState, progress?: number): void {
   els.doneSaved.dataset.state = state;
   const v = view;
-  els.doneSavedText.textContent =
-    state === 'saving'
-      ? t('done.saving')
-      : state === 'saved'
-        ? t('done.saved')
-        : state === 'failed'
-          ? t('done.saveFailed')
-          : t('done.stored', { date: v ? formatDate(v.record.startedAt, { weekday: undefined }) : '' });
+  const center = account()?.center.name ?? '';
+  const text: Record<SaveState, string> = {
+    saving: t('done.saving'),
+    saved: t('done.saved'),
+    failed: t('done.saveFailed'),
+    stored: t('done.stored', { date: v ? formatDate(v.record.startedAt, { weekday: undefined }) : '' }),
+    sending:
+      progress !== undefined && progress < 1
+        ? t('done.sendingVideo', { p: Math.round(progress * 100) })
+        : t('done.sending', { center }),
+    sent: t('done.sent', { center }),
+    queued: t('done.queued'),
+    sendFailed: t('done.sendFailed'),
+  };
+  els.doneSavedText.textContent = text[state];
 }
 
-function exerciseCard(ex: ExerciseRecord): HTMLLIElement {
-  const def = safeExercise(ex.exerciseId);
-  const s = ex.summary;
-  const li = document.createElement('li');
-  li.className = 'exr';
+/** The badge follows the outbox: sending → sent (or queued until back online). */
+onSendState((id, state, progress) => {
+  if (view?.record.id !== id || stage() !== 'done' || view.review) return;
+  setSaveState(state === 'failed' ? 'sendFailed' : state, progress);
+});
 
-  const head = document.createElement('div');
-  head.className = 'exr__head';
-  const illus = document.createElement('span');
-  illus.className = 'illus';
-  illus.innerHTML = exerciseIllustration(ex.exerciseId);
-  const text = document.createElement('div');
-  text.className = 'exr__text';
-  const name = document.createElement('p');
-  name.className = 'exr__name';
-  name.textContent = safeExerciseName(ex.exerciseId);
-  const meta = document.createElement('p');
-  meta.className = 'exr__meta';
-  text.append(name, meta);
-  head.append(illus, text);
-  li.append(head);
-
-  if (!s || s.reps === 0) {
-    meta.textContent = t('done.notDone');
-    li.classList.add('exr--muted');
-    return li;
-  }
-
-  meta.textContent = `${s.reps}/${ex.targetReps} ${t('done.repsShort')}`;
-  if (s.quality !== null) {
-    const q = document.createElement('span');
-    q.className = `exr__q ${qualityClass(s.quality)}`;
-    q.textContent = `${s.quality}%`;
-    head.append(q);
-  }
-
-  const bar = document.createElement('div');
-  bar.className = 'bar';
-  bar.setAttribute('role', 'progressbar');
-  bar.setAttribute('aria-valuenow', String(s.reps));
-  bar.setAttribute('aria-valuemax', String(ex.targetReps));
-  const fill = document.createElement('span');
-  fill.style.setProperty('--p', String(Math.min(1, s.reps / ex.targetReps)));
-  bar.append(fill);
-  li.append(bar);
-
-  const tags: string[] = [];
-  if (def && chartsRange(def) && s.bestPeakDeg !== null) tags.push(`~${Math.round(s.bestPeakDeg)}°`);
-  if (def?.side === 'either') {
-    tags.push(`${t('done.leftArm')} · ${s.perSide.left?.reps ?? 0}`);
-    tags.push(`${t('done.rightArm')} · ${s.perSide.right?.reps ?? 0}`);
-  }
-  if (tags.length) {
-    const row = document.createElement('div');
-    row.className = 'exr__tags';
-    for (const label of tags) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = label;
-      row.append(tag);
-    }
-    li.append(row);
-  }
-
-  if (s.repLog.length > 0 && def) li.append(repChart(def, s));
-  return li;
-}
-
-export function qualityClass(q: number): string {
-  return q >= 75 ? 'is-good' : q >= 50 ? 'is-mid' : 'is-low';
-}
-
-/**
- * One bar per counted rep. Range of motion against the goal line where the
- * camera angle is meaningful; rep quality otherwise (front-view elbow bends).
- */
-function repChart(
-  def: NonNullable<ReturnType<typeof safeExercise>>,
-  s: NonNullable<ExerciseRecord['summary']>,
-): HTMLElement {
-  const fig = document.createElement('figure');
-  fig.className = 'repchart';
-  const byAngle = chartsRange(def);
-  const values = s.repLog.map((r) => (byAngle ? r.peakDeg : r.quality));
-  // Quality charts: 80% is a well-executed rep; the axis still runs to 100.
-  const goal = byAngle ? def.rom.goalPeakDeg : 80;
-  const okFrom = byAngle ? def.rom.minAcceptablePeakDeg : 60;
-  const top = byAngle ? Math.max(goal * 1.12, ...values) : 100;
-
-  const W = 300;
-  const H = 86;
-  const gap = 4;
-  const n = values.length;
-  const bw = Math.min(26, (W - gap * (n - 1)) / n);
-  const x0 = (W - (n * bw + (n - 1) * gap)) / 2;
-  const goalY = H - (goal / top) * H;
-
-  const bars = values
-    .map((v, i) => {
-      const h = Math.max(4, (v / top) * H);
-      const cls = v >= goal ? 'is-good' : v >= okFrom ? 'is-mid' : 'is-low';
-      return `<rect class="${cls}" x="${(x0 + i * (bw + gap)).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6, bw / 2).toFixed(1)}" style="--i:${i}"><title>${Math.round(v)}${byAngle ? '°' : '%'}</title></rect>`;
-    })
-    .join('');
-
-  fig.innerHTML =
-    `<svg viewBox="0 0 ${W} ${H + 2}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(t(byAngle ? 'done.romChart' : 'done.qualityChart'))}">` +
-    `<line class="repchart__goal" x1="0" x2="${W}" y1="${goalY.toFixed(1)}" y2="${goalY.toFixed(1)}" />${bars}</svg>` +
-    `<figcaption><span>${escapeHtml(t(byAngle ? 'done.romChart' : 'done.qualityChart'))}</span>` +
-    `<span class="repchart__legend">— ${escapeHtml(t('done.goal'))} ${goal}${byAngle ? '°' : '%'}</span></figcaption>`;
-  return fig;
-}
-
-function renderCorrections(record: SessionRecord): void {
-  const counts = new Map<string, number>();
-  let tooFast = 0;
-  for (const ex of record.exercises) {
-    if (!ex.summary) continue;
-    const def = safeExercise(ex.exerciseId);
-    for (const [id, n] of Object.entries(ex.summary.cues)) {
-      const label = cueLabel(def, id);
-      counts.set(label, (counts.get(label) ?? 0) + n);
-    }
-    tooFast += ex.summary.rejectedReps;
-  }
-  if (tooFast > 0) counts.set(t('done.tooFast'), tooFast);
-
-  if (record.totals.reps === 0 && counts.size === 0) {
-    els.sumCues.hidden = true;
-    return;
-  }
-  els.sumCues.hidden = false;
-
-  const rows = counts.size
-    ? [...counts]
-        .sort((a, b) => b[1] - a[1])
-        .map(
-          ([label, n]) =>
-            `<li class="corr"><span class="corr__icon" aria-hidden="true">!</span>` +
-            `<span class="corr__label">${escapeHtml(label)}</span><span class="corr__n">× ${n}</span></li>`,
-        )
-        .join('')
-    : `<li class="corr corr--ok"><span class="corr__icon" aria-hidden="true">✓</span>` +
-      `<span class="corr__label">${escapeHtml(t('done.noCues'))}</span></li>`;
-
-  els.sumCues.innerHTML =
-    `<h2 class="card__title">${escapeHtml(t('done.cuesTitle'))}</h2><ul class="corr-list">${rows}</ul>` +
-    (counts.size ? `<p class="fineprint">${escapeHtml(t('done.correctionsHint'))}</p>` : '');
+/** The physio's rating and message, when this session has been reviewed. */
+function showFeedback(review: ReviewDto | null): void {
+  els.doneFeedback.hidden = !review;
+  if (!review) return;
+  els.doneFeedbackTitle.textContent = t('feedback.from', { name: review.staffName ?? t('feedback.yourPhysio') });
+  els.doneFeedbackDate.textContent = formatDate(review.updatedAt, { weekday: undefined });
+  els.doneFeedbackStars.innerHTML = starsHtml(review.rating);
+  els.doneFeedbackText.textContent = review.commentPatient || t(`feedback.status.${review.status}`);
+  els.doneFeedback.dataset.status = review.status;
 }
 
 // --- replay ------------------------------------------------------------------

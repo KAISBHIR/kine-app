@@ -114,6 +114,51 @@ type Key =
   | 'replay.hint'
   | 'replay.play'
   | 'replay.pause'
+  | 'home.signoutConfirm'
+  | 'history.reviewed'
+  | 'home.followedBy'
+  | 'home.noProgram'
+  | 'home.waiting'
+  | 'home.doneTodayNext'
+  | 'home.doneToday'
+  | 'home.doneTitle'
+  | 'home.restDayNext'
+  | 'home.restDay'
+  | 'home.restTitle'
+  | 'home.signout'
+  | 'feedback.from'
+  | 'feedback.yourPhysio'
+  | 'feedback.about'
+  | 'feedback.status.good'
+  | 'feedback.status.watch'
+  | 'feedback.status.adjust'
+  | 'done.sending'
+  | 'done.sendingVideo'
+  | 'done.sent'
+  | 'done.queued'
+  | 'done.sendFailed'
+  | 'welcome.eyebrow'
+  | 'welcome.title'
+  | 'welcome.lead'
+  | 'welcome.qrTitle'
+  | 'welcome.qrText'
+  | 'welcome.codeTitle'
+  | 'welcome.codeGo'
+  | 'welcome.emailTitle'
+  | 'welcome.emailPh'
+  | 'welcome.passwordPh'
+  | 'welcome.emailGo'
+  | 'welcome.pro'
+  | 'welcome.demo'
+  | 'welcome.codeShort'
+  | 'welcome.emailMissing'
+  | 'welcome.tooMany'
+  | 'welcome.badCode'
+  | 'welcome.badLink'
+  | 'welcome.badEmail'
+  | 'error.generic'
+  | 'error.offline'
+  | 'session.set'
   | 'nav.history'
   | 'history.back'
   | 'history.title'
@@ -315,10 +360,55 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Squelette enregistré — aucune image de vous n’est stockée.',
     'replay.play': 'Lecture',
     'replay.pause': 'Pause',
+    'home.signoutConfirm': "Se déconnecter de ce téléphone ? Vous aurez besoin de votre code, lien ou mot de passe pour revenir.",
+    'history.reviewed': "Évaluée par votre kiné",
+    'home.followedBy': "Suivi par {center}",
+    'home.noProgram': "Votre kinésithérapeute n’a pas encore préparé votre programme. Il apparaîtra ici.",
+    'home.waiting': "Programme en préparation",
+    'home.doneTodayNext': "Bravo, c’est fait pour aujourd’hui. Prochaine séance : {date}.",
+    'home.doneToday': "Bravo, c’est fait pour aujourd’hui.",
+    'home.doneTitle': "Séance du jour faite",
+    'home.restDayNext': "Pas de séance prévue aujourd’hui. Prochaine : {date}. Vous pouvez quand même en faire une.",
+    'home.restDay': "Pas de séance prévue aujourd’hui.",
+    'home.restTitle': "Jour de repos",
+    'home.signout': "Se déconnecter",
+    'feedback.from': "{name} a évalué votre séance",
+    'feedback.yourPhysio': "Votre kiné",
+    'feedback.about': "Séance {date}",
+    'feedback.status.good': "Très bonne séance, continuez ainsi.",
+    'feedback.status.watch': "Bonne séance — quelques points à surveiller.",
+    'feedback.status.adjust': "Votre programme va être ajusté.",
+    'done.sending': "Envoi à {center}…",
+    'done.sendingVideo': "Envoi de la vidéo… {p} %",
+    'done.sent': "Envoyée à {center} ✓",
+    'done.queued': "Enregistrée — sera envoyée à votre kiné dès que la connexion revient",
+    'done.sendFailed': "Enregistrée sur ce téléphone, l’envoi a échoué",
+    'welcome.eyebrow': "Rééducation à domicile",
+    'welcome.title': "Bienvenue",
+    'welcome.lead': "Votre kinésithérapeute vous a donné un accès. Choisissez celui que vous avez.",
+    'welcome.qrTitle': "J’ai un QR code ou un lien",
+    'welcome.qrText': "Scannez le QR code avec l’appareil photo du téléphone, ou ouvrez le lien reçu. L’application s’ouvre directement sur votre programme.",
+    'welcome.codeTitle': "J’ai un code à 6 chiffres",
+    'welcome.codeGo': "Valider le code",
+    'welcome.emailTitle': "J’ai un email et un mot de passe",
+    'welcome.emailPh': "Adresse email",
+    'welcome.passwordPh': "Mot de passe",
+    'welcome.emailGo': "Se connecter",
+    'welcome.pro': "Je suis kinésithérapeute → Espace pro",
+    'welcome.demo': "Essayer sans compte (démo)",
+    'welcome.codeShort': "Le code a 6 chiffres.",
+    'welcome.emailMissing': "Saisissez votre email et votre mot de passe.",
+    'welcome.tooMany': "Trop d’essais. Réessayez dans 15 minutes.",
+    'welcome.badCode': "Ce code n’est pas valide ou a expiré. Demandez-en un nouveau à votre kiné.",
+    'welcome.badLink': "Ce lien n’est plus valide. Demandez-en un nouveau à votre kiné.",
+    'welcome.badEmail': "Email ou mot de passe incorrect.",
+    'error.generic': "Une erreur est survenue. Réessayez.",
+    'error.offline': "Pas de connexion internet.",
+    'session.set': "série {n}/{of}",
     'nav.history': "Mes séances",
     'history.back': "← Mes séances",
     'history.title': "Mes séances",
-    'history.lead': "Enregistrées sur ce téléphone uniquement.",
+    'history.lead': "Vos séances, enregistrées sur ce téléphone.",
     'history.emptyTitle': "Aucune séance pour l’instant",
     'history.emptyLead': "Chaque séance terminée est enregistrée ici, avec vos progrès au fil des jours.",
     'history.reps': "{n} répétitions",
@@ -368,7 +458,7 @@ const STRINGS: Record<Locale, Dict> = {
     'img.skeletonOnly': "Squelette uniquement — aucune image du patient",
     'img.smallPrint': "Valeurs indicatives issues de la caméra. Exercices en brouillon, seuils à valider par un kinésithérapeute.",
     'voice.missing': "Pas de voix installée pour cette langue sur ce téléphone : les consignes s’affichent à l’écran.",
-    'home.trustPrivate': 'Aucune vidéo ne quitte votre téléphone',
+    'home.trustPrivate': 'Aucune vidéo sans votre accord',
     'home.trustVoice': 'Guidage vocal à chaque mouvement',
     'home.trustPhysio': 'Résultats prêts pour votre kiné',
     'done.exercisesDone': 'exercices',
@@ -516,10 +606,55 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'إعادة تشغيل الهيكل العظمي المسجَّل — لا تُحفظ أي صورة لك.',
     'replay.play': 'تشغيل',
     'replay.pause': 'إيقاف مؤقت',
+    'home.signoutConfirm': "تسجيل الخروج من هذا الهاتف؟ ستحتاج إلى الرمز أو الرابط أو كلمة المرور للعودة.",
+    'history.reviewed': "قيّمها أخصائي العلاج",
+    'home.followedBy': "بمتابعة {center}",
+    'home.noProgram': "لم يُعدّ أخصائي العلاج برنامجك بعد. سيظهر هنا.",
+    'home.waiting': "البرنامج قيد الإعداد",
+    'home.doneTodayNext': "أحسنت، أنجزت جلسة اليوم. الجلسة القادمة: {date}.",
+    'home.doneToday': "أحسنت، أنجزت جلسة اليوم.",
+    'home.doneTitle': "تمت جلسة اليوم",
+    'home.restDayNext': "لا جلسة مقررة اليوم. القادمة: {date}. يمكنك القيام بجلسة رغم ذلك.",
+    'home.restDay': "لا جلسة مقررة اليوم.",
+    'home.restTitle': "يوم راحة",
+    'home.signout': "تسجيل الخروج",
+    'feedback.from': "قيّم {name} جلستك",
+    'feedback.yourPhysio': "أخصائي العلاج",
+    'feedback.about': "جلسة {date}",
+    'feedback.status.good': "جلسة ممتازة، واصل هكذا.",
+    'feedback.status.watch': "جلسة جيدة — بعض النقاط تحتاج انتباهاً.",
+    'feedback.status.adjust': "سيتم تعديل برنامجك.",
+    'done.sending': "جارٍ الإرسال إلى {center}…",
+    'done.sendingVideo': "جارٍ إرسال الفيديو… {p}٪",
+    'done.sent': "أُرسلت إلى {center} ✓",
+    'done.queued': "محفوظة — ستُرسل إلى أخصائي العلاج عند عودة الاتصال",
+    'done.sendFailed': "محفوظة على هذا الهاتف، فشل الإرسال",
+    'welcome.eyebrow': "إعادة التأهيل في المنزل",
+    'welcome.title': "مرحباً بك",
+    'welcome.lead': "أعطاك أخصائي العلاج وسيلة دخول. اختر ما لديك.",
+    'welcome.qrTitle': "لديّ رمز QR أو رابط",
+    'welcome.qrText': "امسح رمز QR بكاميرا الهاتف، أو افتح الرابط الذي وصلك. سيفتح التطبيق مباشرة على برنامجك.",
+    'welcome.codeTitle': "لديّ رمز من 6 أرقام",
+    'welcome.codeGo': "تأكيد الرمز",
+    'welcome.emailTitle': "لديّ بريد إلكتروني وكلمة مرور",
+    'welcome.emailPh': "البريد الإلكتروني",
+    'welcome.passwordPh': "كلمة المرور",
+    'welcome.emailGo': "تسجيل الدخول",
+    'welcome.pro': "أنا أخصائي علاج طبيعي ← المساحة المهنية",
+    'welcome.demo': "التجربة دون حساب (عرض)",
+    'welcome.codeShort': "الرمز مكوّن من 6 أرقام.",
+    'welcome.emailMissing': "أدخل بريدك الإلكتروني وكلمة المرور.",
+    'welcome.tooMany': "محاولات كثيرة. أعد المحاولة بعد 15 دقيقة.",
+    'welcome.badCode': "هذا الرمز غير صالح أو منتهي الصلاحية. اطلب رمزاً جديداً من أخصائي العلاج.",
+    'welcome.badLink': "هذا الرابط لم يعد صالحاً. اطلب رابطاً جديداً من أخصائي العلاج.",
+    'welcome.badEmail': "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    'error.generic': "حدث خطأ. أعد المحاولة.",
+    'error.offline': "لا يوجد اتصال بالإنترنت.",
+    'session.set': "المجموعة {n}/{of}",
     'nav.history': "جلساتي",
     'history.back': "→ جلساتي",
     'history.title': "جلساتي",
-    'history.lead': "محفوظة على هذا الهاتف فقط.",
+    'history.lead': "جلساتك، محفوظة على هذا الهاتف.",
     'history.emptyTitle': "لا توجد جلسات بعد",
     'history.emptyLead': "تُحفظ هنا كل جلسة مكتملة، مع تقدّمك يوماً بعد يوم.",
     'history.reps': "{n} تكرارات",
@@ -569,7 +704,7 @@ const STRINGS: Record<Locale, Dict> = {
     'img.skeletonOnly': "الهيكل فقط — دون أي صورة للمريض",
     'img.smallPrint': "قيم تقريبية من الكاميرا. تمارين في طور المسودة، وحدودها بانتظار مصادقة أخصائي العلاج.",
     'voice.missing': "لا يوجد صوت مثبّت لهذه اللغة على هذا الهاتف: تظهر التعليمات على الشاشة.",
-    'home.trustPrivate': 'لا يغادر أي فيديو هاتفك',
+    'home.trustPrivate': 'لا فيديو دون موافقتك',
     'home.trustVoice': 'توجيه صوتي في كل حركة',
     'home.trustPhysio': 'نتائج جاهزة لأخصائي العلاج الطبيعي',
     'done.exercisesDone': 'تمارين',
@@ -716,10 +851,55 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Replays the recorded skeleton — no image of you is ever stored.',
     'replay.play': 'Play',
     'replay.pause': 'Pause',
+    'home.signoutConfirm': "Sign out of this phone? You will need your code, link or password to come back.",
+    'history.reviewed': "Reviewed by your physio",
+    'home.followedBy': "Followed by {center}",
+    'home.noProgram': "Your physiotherapist has not set your programme yet. It will appear here.",
+    'home.waiting': "Programme on its way",
+    'home.doneTodayNext': "Well done, today is done. Next session: {date}.",
+    'home.doneToday': "Well done, today is done.",
+    'home.doneTitle': "Today’s session done",
+    'home.restDayNext': "No session planned today. Next: {date}. You can still do one.",
+    'home.restDay': "No session planned today.",
+    'home.restTitle': "Rest day",
+    'home.signout': "Sign out",
+    'feedback.from': "{name} reviewed your session",
+    'feedback.yourPhysio': "Your physio",
+    'feedback.about': "Session {date}",
+    'feedback.status.good': "Very good session, keep it up.",
+    'feedback.status.watch': "Good session — a few points to watch.",
+    'feedback.status.adjust': "Your programme will be adjusted.",
+    'done.sending': "Sending to {center}…",
+    'done.sendingVideo': "Sending the video… {p}%",
+    'done.sent': "Sent to {center} ✓",
+    'done.queued': "Saved — will be sent to your physio when you are back online",
+    'done.sendFailed': "Saved on this phone, sending failed",
+    'welcome.eyebrow': "Rehab at home",
+    'welcome.title': "Welcome",
+    'welcome.lead': "Your physiotherapist gave you a way in. Choose the one you have.",
+    'welcome.qrTitle': "I have a QR code or a link",
+    'welcome.qrText': "Scan the QR code with your phone’s camera, or open the link you received. The app opens straight on your programme.",
+    'welcome.codeTitle': "I have a 6-digit code",
+    'welcome.codeGo': "Use this code",
+    'welcome.emailTitle': "I have an email and password",
+    'welcome.emailPh': "Email address",
+    'welcome.passwordPh': "Password",
+    'welcome.emailGo': "Sign in",
+    'welcome.pro': "I am a physiotherapist → Pro space",
+    'welcome.demo': "Try without an account (demo)",
+    'welcome.codeShort': "The code has 6 digits.",
+    'welcome.emailMissing': "Enter your email and password.",
+    'welcome.tooMany': "Too many attempts. Try again in 15 minutes.",
+    'welcome.badCode': "This code is not valid or has expired. Ask your physio for a new one.",
+    'welcome.badLink': "This link is no longer valid. Ask your physio for a new one.",
+    'welcome.badEmail': "Wrong email or password.",
+    'error.generic': "Something went wrong. Please try again.",
+    'error.offline': "No internet connection.",
+    'session.set': "set {n}/{of}",
     'nav.history': "My sessions",
     'history.back': "← My sessions",
     'history.title': "My sessions",
-    'history.lead': "Saved on this phone only.",
+    'history.lead': "Your sessions, saved on this phone.",
     'history.emptyTitle': "No sessions yet",
     'history.emptyLead': "Every finished session is saved here, with your progress over the days.",
     'history.reps': "{n} repetitions",
@@ -769,7 +949,7 @@ const STRINGS: Record<Locale, Dict> = {
     'img.skeletonOnly': "Skeleton only — no image of the patient",
     'img.smallPrint': "Camera estimates. Draft exercises: thresholds pending physiotherapist validation.",
     'voice.missing': "No voice installed for this language on this phone: instructions are shown on screen.",
-    'home.trustPrivate': 'No video ever leaves your phone',
+    'home.trustPrivate': 'No video without your consent',
     'home.trustVoice': 'Spoken guidance on every move',
     'home.trustPhysio': 'Results ready for your physio',
     'done.exercisesDone': 'exercises',

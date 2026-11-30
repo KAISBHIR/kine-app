@@ -7,16 +7,23 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "fetch:model": "node scripts/fetch-model.mjs"
+    "fetch:model": "node scripts/fetch-model.mjs",
+    "dev:api": "node server/dev.mjs",
+    "db:migrate": "node --env-file=.env.local server/migrate.mjs",
+    "build:deploy": "vite build && node server/build.mjs"
   },
   "dependencies": {
     "@kine/shared": "*",
     "@kine/movement-engine": "*",
     "@kine/exercise-library": "*",
     "@kine/pose-source": "*",
-    "@mediapipe/tasks-vision": "^1.0.1"
+    "@mediapipe/tasks-vision": "^1.0.1",
+    "@vercel/blob": "2.9.0",
+    "qrcode-generator": "1.4.4",
+    "@neondatabase/serverless": "1.0.1"
   },
   "devDependencies": {
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "esbuild": "0.25.12"
   }
 }

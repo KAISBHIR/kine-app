@@ -1,6 +1,7 @@
 import { els } from './dom';
 
 export type Stage =
+  | 'welcome'
   | 'language'
   | 'profile'
   | 'home'
@@ -38,6 +39,7 @@ export function showScreen(next: Stage): void {
   setStage(next);
   if (!CAMERA_STAGES.has(next)) window.scrollTo(0, 0);
 
+  els.screenWelcome.hidden = next !== 'welcome';
   els.screenLanguage.hidden = next !== 'language';
   els.screenProfile.hidden = next !== 'profile';
   els.screenHome.hidden = next !== 'home';

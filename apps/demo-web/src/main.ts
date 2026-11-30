@@ -9,10 +9,21 @@ import { listExercises } from '@kine/exercise-library';
 import { els } from './app/dom';
 import { showScreen, stage } from './app/router';
 import { applyI18n, getLocale, loadStoredLocale, setLocale, t } from './i18n';
-import { loadProfile, programForArea, SEATED_EXERCISES } from './profile';
+import { loadProfile, SEATED_EXERCISES } from './profile';
+import {
+  account,
+  clearJoinFromUrl,
+  joinTokenFromUrl,
+  joinWithLink,
+  refreshAccount,
+  setDemo,
+  signOut,
+} from './patient/account';
+import { flushOutbox, startAutoSync } from './patient/sync';
+import { configureWelcome, errorText, showWelcome } from './screens/welcome';
 import { configureCalibration, showCalibration } from './screens/calibration';
 import { configureHistory, showHistory } from './screens/history';
-import { configureHome, goHome, renderHome } from './screens/home';
+import { configureHome, goHome, plannedRun, renderHome } from './screens/home';
 import { configureProfile, showProfile } from './screens/profile';
 import { configureSummary, rerenderSummary, showSummary, toast } from './screens/summary';
 import { configureSession, startRun, type Origin } from './session/controller';
@@ -36,13 +47,13 @@ configureSession({
 function begin(mode: 'session' | 'calibrate', origin: Origin): void {
   els.startError.hidden = true;
   els.homeError.hidden = true;
-  const profile = loadProfile();
-  // Home runs the patient's whole programme; Advanced runs the one exercise
-  // picked there (also the only thing calibration ever works on).
+  // Home runs the patient's programme (the physio's, or the demo one);
+  // Advanced runs the one exercise picked there (also all calibration uses).
   const program =
-    origin === 'home' && mode === 'session' && profile
-      ? programForArea(profile.area)
+    origin === 'home' && mode === 'session'
+      ? plannedRun()
       : [{ exerciseId: els.exerciseSelect.value, targetReps: Number(els.targetSelect.value) }];
+  if (!program || program.length === 0) return;
   void startRun({ mode, origin, program, wantsVideo: els.videoConsent.checked });
 }
 
@@ -58,6 +69,21 @@ function cameraErrorMessage(e: unknown): string {
 
 configureProfile();
 configureHome();
+configureWelcome({
+  onSignedIn: async () => {
+    setDemo(false);
+    await enterAccount(true);
+  },
+  onDemo: () => {
+    setDemo(true);
+    if (loadProfile()) goHome();
+    else showProfile();
+  },
+});
+els.btnHomeSignout.addEventListener('click', () => {
+  if (!confirm(t('home.signoutConfirm'))) return;
+  void signOut().then(() => showWelcome());
+});
 configureSummary({
   onBack: () => void showHistory(),
   onNewSession: () => goHome(),
@@ -99,8 +125,7 @@ function switchLocale(locale: Locale): void {
   setVoiceLocale(locale);
   markActiveLocale();
   // Re-render the screen the patient is on, in the new language.
-  const profile = loadProfile();
-  if (stage() === 'home' && profile) renderHome(profile);
+  if (stage() === 'home') renderHome();
   if (stage() === 'history') void showHistory();
   rerenderSummary();
   // Many Android phones ship without an Arabic voice: say so once, calmly.
@@ -126,8 +151,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('.langswitch__btn')
 for (const btn of document.querySelectorAll<HTMLButtonElement>('.lang-btn')) {
   btn.addEventListener('click', () => {
     switchLocale(btn.dataset.lang as Locale);
-    if (loadProfile()) goHome();
-    else showProfile();
+    if (account() || loadProfile()) goHome();
+    else showWelcome();
   });
 }
 
@@ -157,19 +182,55 @@ document.getElementById('btn-theme')?.addEventListener('click', () => {
 
 // --- boot ----------------------------------------------------------------------
 
-function boot(): void {
+/** A patient of a centre is in: their plan, and anything still waiting to be sent. */
+async function enterAccount(firstTime: boolean): Promise<void> {
+  const mode = await refreshAccount();
+  if (mode !== 'account') {
+    showWelcome(t('error.generic'));
+    return;
+  }
+  // First sign-in on this phone: speak the language the physio chose for them.
+  const me = account()!;
+  if (firstTime && !loadStoredLocale() && (['fr', 'ar', 'en'] as const).includes(me.patient.locale as Locale)) {
+    switchLocale(me.patient.locale as Locale);
+  }
+  goHome();
+  void flushOutbox();
+}
+
+async function boot(): Promise<void> {
   applyTheme(storedTheme());
-  // French is the primary language: a first visit opens straight onto the
-  // French profile form. Arabic and English stay one tap away in the app bar.
+  // French is the primary language. Arabic and English are one tap away in
+  // the app bar, on every screen.
   setLocale(loadStoredLocale() ?? 'fr');
   applyI18n();
   markActiveLocale();
   populateExerciseOptions();
   setVoiceLocale(getLocale());
   requestPersistentStorage();
+  startAutoSync();
 
-  if (loadProfile()) goHome();
-  else showProfile();
+  // Opened from the physio's QR code / link: sign in, then forget the token.
+  const token = joinTokenFromUrl();
+  if (token) {
+    clearJoinFromUrl();
+    try {
+      await joinWithLink(token);
+      setDemo(false);
+      await enterAccount(true);
+      return;
+    } catch (e) {
+      showWelcome(errorText(e));
+      return;
+    }
+  }
+
+  const mode = await refreshAccount();
+  if (mode === 'account') await enterAccount(false);
+  else if (mode === 'demo') {
+    if (loadProfile()) goHome();
+    else showProfile();
+  } else showWelcome();
 }
 
-boot();
+void boot();

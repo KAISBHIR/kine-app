@@ -1660,3 +1660,209 @@
     align-items: center;
   }
 }
+
+/* ===================== WELCOME (patient sign-in) ===================== */
+
+.hero__lead {
+  max-width: 30ch;
+  font-size: var(--fs-md);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.hero__center {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 650;
+  color: #ffffff;
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.way {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 18px var(--s4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.way__icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--primary-soft);
+}
+
+.way__icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.way__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.way__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 750;
+}
+
+.way__text {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.welcome-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--s2);
+}
+
+.welcome-foot a.link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* ===================== FEEDBACK FROM THE PHYSIO ===================== */
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--s4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 5px solid var(--good);
+  box-shadow: var(--shadow);
+  animation: page-in 0.4s var(--ease) both;
+}
+
+.feedback[data-status="watch"] {
+  border-inline-start-color: var(--mid);
+}
+
+.feedback[data-status="adjust"] {
+  border-inline-start-color: var(--primary);
+}
+
+.feedback__head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.feedback__head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.feedback__avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+}
+
+.feedback__avatar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.feedback__title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.feedback__date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.feedback__text {
+  font-size: var(--fs-base);
+  line-height: 1.45;
+}
+
+.plan-note {
+  padding: 14px var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.hcard__review {
+  flex: none;
+}
+
+.hcard__review .stars {
+  font-size: 14px;
+}
+
+/* Send states on the summary badge. */
+.saved[data-state="sent"] .saved__icon {
+  background: var(--primary);
+}
+
+.saved[data-state="sending"] {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.saved[data-state="sending"] .saved__icon {
+  background: transparent;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--primary);
+  animation: spin 0.9s linear infinite;
+}
+
+.saved[data-state="sending"] .saved__icon svg {
+  display: none;
+}
+
+.saved[data-state="queued"],
+.saved[data-state="sendFailed"] {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.saved[data-state="queued"] .saved__icon,
+.saved[data-state="sendFailed"] .saved__icon {
+  background: var(--mid);
+}

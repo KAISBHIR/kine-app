@@ -1,0 +1,160 @@
+/**
+ * The API contract shared by the server, the patient app and the physio
+ * dashboard. Dates are 'YYYY-MM-DD' (the patient's calendar day); instants
+ * are ISO 8601 strings.
+ */
+import type { SessionRecord, SessionTotals, ExerciseRecord, SkeletonTrack, VideoMeta } from '@kine/shared';
+
+export type ReviewStatus = 'good' | 'watch' | 'adjust';
+
+export interface ProgramItemDto {
+  exerciseId: string;
+  targetReps: number;
+  sets: number;
+}
+
+export interface ProgramDto {
+  id: string;
+  title: string;
+  startDate: string;
+  endDate: string | null;
+  /** 0 = Sunday … 6 = Saturday. */
+  daysOfWeek: number[];
+  notes: string;
+  items: ProgramItemDto[];
+}
+
+export interface ReviewDto {
+  rating: number;
+  status: ReviewStatus;
+  commentPatient: string;
+  /** Never sent to the patient. */
+  noteInternal?: string;
+  staffName: string | null;
+  updatedAt: string;
+}
+
+/** A session as listed (no skeleton). */
+export interface SessionSummaryDto {
+  id: string;
+  localDate: string;
+  startedAt: string;
+  endedAt: string;
+  totals: SessionTotals;
+  hasVideo: boolean;
+  review: ReviewDto | null;
+}
+
+/** A session in full, for review. */
+export interface SessionDetailDto extends SessionSummaryDto {
+  patientId: string;
+  patientName: string;
+  exercises: ExerciseRecord[];
+  skeleton: SkeletonTrack | null;
+  videoMeta: VideoMeta | null;
+  schemaVersion: number;
+  appVersion: string;
+}
+
+// --- patient side -------------------------------------------------------------
+
+export interface PatientMeDto {
+  patient: { id: string; firstName: string; locale: string };
+  center: { name: string };
+  program: ProgramDto | null;
+  /** Today in the patient's calendar is a scheduled day of the programme. */
+  scheduledToday: boolean;
+  doneToday: boolean;
+  /** Next scheduled day after today, if any. */
+  nextDate: string | null;
+  /** Latest physio feedback the patient has not necessarily seen yet. */
+  feedback: Array<{ sessionId: string; localDate: string; review: ReviewDto }>;
+}
+
+export interface UploadSessionBody {
+  record: SessionRecord;
+  localDate: string;
+  programId: string | null;
+}
+
+// --- staff side ---------------------------------------------------------------
+
+export interface StaffMeDto {
+  staff: { id: string; name: string; email: string; role: string };
+  center: { id: string; name: string };
+}
+
+export type DayStatus = 'done' | 'missed' | 'planned' | 'rest' | 'extra';
+
+export interface PatientListItemDto {
+  id: string;
+  firstName: string;
+  lastName: string;
+  status: 'active' | 'paused' | 'archived';
+  area: string;
+  hasProgram: boolean;
+  todayStatus: DayStatus;
+  /** Scheduled days done over the last 14 days, 0..1. Null when nothing was scheduled. */
+  adherence14: number | null;
+  lastSessionAt: string | null;
+  lastQuality: number | null;
+  toReview: number;
+}
+
+export interface OverviewDto {
+  today: string;
+  kpis: {
+    activePatients: number;
+    scheduledToday: number;
+    doneToday: number;
+    toReview: number;
+    adherence7: number | null;
+  };
+  toReview: Array<SessionSummaryDto & { patientId: string; patientName: string }>;
+  todayPlan: Array<{ patientId: string; patientName: string; status: DayStatus; sessionId: string | null }>;
+}
+
+export interface PatientDetailDto {
+  patient: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    birthYear: number | null;
+    area: string;
+    conditionNote: string;
+    locale: string;
+    email: string | null;
+    status: 'active' | 'paused' | 'archived';
+    createdAt: string;
+  };
+  program: ProgramDto | null;
+  sessions: SessionSummaryDto[];
+  /** Last 28 days, oldest first. */
+  calendar: Array<{ date: string; status: DayStatus; sessionId: string | null; quality: number | null }>;
+  access: { link: { expiresAt: string } | null; code: { expiresAt: string } | null; email: boolean };
+}
+
+export interface NewPatientBody {
+  firstName: string;
+  lastName?: string;
+  birthYear?: number | null;
+  area?: string;
+  conditionNote?: string;
+  locale?: string;
+}
+
+export interface ReviewBody {
+  rating: number;
+  status: ReviewStatus;
+  commentPatient: string;
+  noteInternal: string;
+}
+
+export interface AccessIssued {
+  kind: 'link' | 'code';
+  /** Shown once: the server keeps only a hash. */
+  secret: string;
+  expiresAt: string;
+}
+
+export type ApiError = { error: string; message?: string };

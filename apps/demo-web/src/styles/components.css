@@ -748,3 +748,36 @@
     transform: translate(-50%, 12px);
   }
 }
+
+/* --- stars (the physio's rating) ------------------------------------------- */
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.stars__s {
+  color: var(--border-strong);
+}
+
+.stars__s.is-on {
+  color: #f59e0b;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.input--code {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

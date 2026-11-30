@@ -58,6 +58,8 @@ export function saveProfile(profile: PatientProfile): void {
 export interface ProgramItem {
   exerciseId: string;
   targetReps: number;
+  /** Set number when the physio prescribed several sets of this exercise. */
+  set?: { n: number; of: number };
 }
 
 /**

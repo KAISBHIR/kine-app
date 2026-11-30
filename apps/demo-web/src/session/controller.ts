@@ -34,6 +34,7 @@ import { buildGauge, drawSkeleton, fitOverlay } from '../skeleton';
 import { buildRecord, newSessionId } from '../store/record';
 import { SessionVideoRecorder } from '../videoRecorder';
 import { voice } from '../voice';
+import { account } from '../patient/account';
 import {
   bumpCounter,
   hideCaption,
@@ -152,9 +153,17 @@ function newDisplaySmoother(): PoseSmoother {
   return new PoseSmoother({ minCutoff: 1.0, beta: 8, dCutoff: 1.0 });
 }
 
+/**
+ * The synthetic patient never stands in for a real one: for a signed-in
+ * patient of a centre it needs `?dev` too, and its sessions are tagged.
+ */
+function useMock(): boolean {
+  return MOCK_POSE && (account() === null || DEV);
+}
+
 function createSource(def: ExerciseDefinition): WebPoseSource | MockPoseSource {
   displaySmoother = newDisplaySmoother();
-  if (!MOCK_POSE) {
+  if (!useMock()) {
     return new WebPoseSource({ video: els.video, facingMode: 'user', model: POSE_MODEL });
   }
   return new MockPoseSource({ frames: mockFrames(def), speed: 6, loop: true });
@@ -268,7 +277,8 @@ function loadExercise(index: number): void {
   els.repOf.hidden = r.mode === 'calibrate';
   els.counterUnit.hidden = r.mode === 'session';
 
-  const name = exerciseName(r.def.nameKey, getLocale());
+  const set = item.set ? ` · ${t('session.set', { n: item.set.n, of: item.set.of })}` : '';
+  const name = exerciseName(r.def.nameKey, getLocale()) + set;
   els.hudExercise.hidden = r.mode !== 'session';
   els.hudExercise.textContent =
     r.program.length > 1
@@ -344,7 +354,7 @@ function startNextExercise(): void {
   loadExercise(run.index + 1);
   setStage('setup');
   setStatus(stepBackMessage(run.def), 'lost');
-  if (MOCK_POSE && source) {
+  if (useMock() && source) {
     source.stop();
     const src = createSource(run.def);
     source = src;
@@ -541,7 +551,7 @@ export function finish(): void {
     startedAt: r.startedAt,
     endedAt: new Date(),
     locale: getLocale(),
-    appVersion: APP_VERSION,
+    appVersion: useMock() ? `${APP_VERSION}+simulated` : APP_VERSION,
     exercises,
     frames: r.frames,
     segments: r.segments,
@@ -637,7 +647,7 @@ function renderDebug(frame: Frame): void {
     `côté       ${session?.tracksBothSides ? `les deux (actif : ${side})` : side}`,
     `angle brut ${angle === null ? '—' : angle.toFixed(1) + '°'}`,
     `G / D      ${fmt(sig.left)} / ${fmt(sig.right)}`,
-    `modèle     ${loaded ? `${loaded.model} (${loaded.delegate})` : MOCK_POSE ? 'mock' : '—'}`,
+    `modèle     ${loaded ? `${loaded.model} (${loaded.delegate})` : useMock() ? 'mock' : '—'}`,
     `seuils     ${r.def.rep.exitDeg}° / ${r.def.rep.enterDeg}°`,
     `reps       ${session?.repCount ?? 0} / ${r.program[r.index]!.targetReps}`,
     `suivi      ${r.trackingOk ? 'ok' : 'perdu'}`,

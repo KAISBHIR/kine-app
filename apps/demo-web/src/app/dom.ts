@@ -10,6 +10,7 @@ function must<T extends Element>(id: string): T {
 
 export const els = {
   // screens
+  screenWelcome: must<HTMLElement>('screen-welcome'),
   screenLanguage: must<HTMLElement>('screen-language'),
   screenProfile: must<HTMLElement>('screen-profile'),
   screenHome: must<HTMLElement>('screen-home'),
@@ -21,6 +22,15 @@ export const els = {
 
   btnHistory: must<HTMLButtonElement>('btn-history'),
 
+  // welcome (patient sign-in)
+  formCode: must<HTMLFormElement>('form-code'),
+  codeInput: must<HTMLInputElement>('code-input'),
+  formEmail: must<HTMLFormElement>('form-email'),
+  emailInput: must<HTMLInputElement>('email-input'),
+  passwordInput: must<HTMLInputElement>('password-input'),
+  welcomeError: must<HTMLElement>('welcome-error'),
+  btnDemo: must<HTMLButtonElement>('btn-demo'),
+
   // profile
   profileName: must<HTMLInputElement>('profile-name'),
   profileAge: must<HTMLInputElement>('profile-age'),
@@ -31,6 +41,15 @@ export const els = {
 
   // home
   homeGreeting: must<HTMLElement>('home-greeting'),
+  homeTitle: must<HTMLElement>('home-title'),
+  homeCenter: must<HTMLElement>('home-center'),
+  homeFeedback: must<HTMLElement>('home-feedback'),
+  homeFeedbackTitle: must<HTMLElement>('home-feedback-title'),
+  homeFeedbackDate: must<HTMLElement>('home-feedback-date'),
+  homeFeedbackStars: must<HTMLElement>('home-feedback-stars'),
+  homeFeedbackText: must<HTMLElement>('home-feedback-text'),
+  homePlanNote: must<HTMLElement>('home-plan-note'),
+  btnHomeSignout: must<HTMLButtonElement>('btn-home-signout'),
   homeProgram: must<HTMLOListElement>('home-program'),
   homeSessionInfo: must<HTMLElement>('home-session-info'),
   homeTip: must<HTMLElement>('home-tip'),
@@ -90,6 +109,11 @@ export const els = {
   doneBack: must<HTMLButtonElement>('btn-done-back'),
   doneTitle: must<HTMLElement>('done-title'),
   doneDate: must<HTMLElement>('done-date'),
+  doneFeedback: must<HTMLElement>('done-feedback'),
+  doneFeedbackTitle: must<HTMLElement>('done-feedback-title'),
+  doneFeedbackDate: must<HTMLElement>('done-feedback-date'),
+  doneFeedbackStars: must<HTMLElement>('done-feedback-stars'),
+  doneFeedbackText: must<HTMLElement>('done-feedback-text'),
   doneSaved: must<HTMLElement>('done-saved'),
   doneSavedText: must<HTMLElement>('done-saved-text'),
   qringProgress: must<SVGCircleElement>('qring-progress'),

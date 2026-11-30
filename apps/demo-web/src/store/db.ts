@@ -15,10 +15,21 @@ export interface SessionStore {
 }
 
 const DB_NAME = 'kine';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const SESSIONS = 'sessions';
 /** Consented camera video only, keyed by session id. Never uploaded. */
 const VIDEOS = 'videos';
+/** Sessions waiting to reach the physio (account mode). Survives reloads and lost connections. */
+const OUTBOX = 'outbox';
+
+export interface OutboxItem {
+  id: string;
+  localDate: string;
+  programId: string | null;
+  sessionSent: boolean;
+  videoSent: boolean;
+  attempts: number;
+}
 
 /**
  * A deliberately small IndexedDB wrapper — two object stores, five calls — so
@@ -40,6 +51,7 @@ export class IndexedDbSessionStore implements SessionStore {
           db.createObjectStore(SESSIONS, { keyPath: 'id' }).createIndex('startedAt', 'startedAt');
         }
         if (!db.objectStoreNames.contains(VIDEOS)) db.createObjectStore(VIDEOS);
+        if (!db.objectStoreNames.contains(OUTBOX)) db.createObjectStore(OUTBOX, { keyPath: 'id' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'));
@@ -80,6 +92,21 @@ export class IndexedDbSessionStore implements SessionStore {
     return r ?? null;
   }
 
+  async outboxPut(item: OutboxItem): Promise<void> {
+    const db = await this.db();
+    await tx(db, [OUTBOX], 'readwrite', (t) => t.objectStore(OUTBOX).put(item));
+  }
+
+  async outboxList(): Promise<OutboxItem[]> {
+    const db = await this.db();
+    return request<OutboxItem[]>(db.transaction(OUTBOX).objectStore(OUTBOX).getAll());
+  }
+
+  async outboxRemove(id: string): Promise<void> {
+    const db = await this.db();
+    await tx(db, [OUTBOX], 'readwrite', (t) => t.objectStore(OUTBOX).delete(id));
+  }
+
   async remove(id: string): Promise<void> {
     const db = await this.db();
     await tx(db, [SESSIONS, VIDEOS], 'readwrite', (t) => {
@@ -111,7 +138,7 @@ function tx(
   });
 }
 
-export const sessionStore: SessionStore = new IndexedDbSessionStore();
+export const sessionStore = new IndexedDbSessionStore();
 
 /**
  * Ask the browser not to evict our data under storage pressure. Best effort:

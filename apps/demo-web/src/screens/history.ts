@@ -1,10 +1,14 @@
 import type { SessionRecord } from '@kine/shared';
+import type { ReviewDto, SessionSummaryDto } from '../api/types';
+import { get } from '../api/client';
+import { account } from '../patient/account';
 import { els } from '../app/dom';
 import { escapeHtml, formatTime, relativeDay } from '../app/format';
 import { showScreen } from '../app/router';
 import { t } from '../i18n';
 import { sessionStore } from '../store/db';
-import { qualityClass, showSummary } from './summary';
+import { showSummary } from './summary';
+import { qualityClass, starsHtml } from '../ui/report';
 
 export function configureHistory(opts: { onBack: () => void; onStart: () => void }): void {
   els.btnHistoryBack.addEventListener('click', opts.onBack);
@@ -31,6 +35,18 @@ export async function showHistory(): Promise<void> {
 
   renderTrend(sessions);
 
+  // A patient of a centre: show which sessions the physio has reviewed.
+  const reviews = new Map<string, ReviewDto>();
+  if (account()) {
+    try {
+      for (const s of await get<SessionSummaryDto[]>('/patient/sessions')) {
+        if (s.review) reviews.set(s.id, s.review);
+      }
+    } catch {
+      // Offline: the list still shows, just without the physio's stars.
+    }
+  }
+
   // Grouped by day, newest first.
   let lastDay = '';
   for (const rec of sessions) {
@@ -42,11 +58,11 @@ export async function showHistory(): Promise<void> {
       h.textContent = day.charAt(0).toUpperCase() + day.slice(1);
       els.historyList.append(h);
     }
-    els.historyList.append(sessionCard(rec));
+    els.historyList.append(sessionCard(rec, reviews.get(rec.id) ?? null));
   }
 }
 
-function sessionCard(rec: SessionRecord): HTMLButtonElement {
+function sessionCard(rec: SessionRecord, review: ReviewDto | null): HTMLButtonElement {
   const tt = rec.totals;
   const btn = document.createElement('button');
   btn.className = 'hcard';
@@ -57,10 +73,11 @@ function sessionCard(rec: SessionRecord): HTMLButtonElement {
     `<span class="hcard__body">` +
     `<span class="hcard__title">${escapeHtml(t('history.reps', { n: tt.reps }))}</span>` +
     `<span class="hcard__meta">${escapeHtml(t('history.exercises', { done: tt.exercisesDone, total: tt.exercisesPlanned }))}${rec.video ? ` · ${escapeHtml(t('history.video'))}` : ''}</span>` +
+    (review ? `<span class="hcard__review" title="${escapeHtml(t('history.reviewed'))}">${starsHtml(review.rating)}</span>` : '') +
     `</span>` +
     `<span class="hcard__q ${tt.quality === null ? '' : qualityClass(tt.quality)}">${tt.quality === null ? '—' : `${tt.quality}%`}</span>` +
     `<svg class="hcard__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
-  btn.addEventListener('click', () => showSummary(rec, { fresh: false }));
+  btn.addEventListener('click', () => showSummary(rec, { fresh: false, review }));
   return btn;
 }
 

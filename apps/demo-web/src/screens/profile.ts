@@ -24,12 +24,12 @@ export function configureProfile(): void {
       prescriber: els.profilePrescriber.value as Prescriber,
     };
     saveProfile(profile);
-    goHome(profile);
+    goHome();
   });
 
   els.btnProfileBack.addEventListener('click', () => {
     const p = loadProfile();
-    if (p) goHome(p);
+    if (p) goHome();
     else showScreen('language');
   });
 
