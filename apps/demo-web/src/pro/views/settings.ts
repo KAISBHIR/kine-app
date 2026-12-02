@@ -1,7 +1,7 @@
 import type { StaffMeDto, TeamMemberDto } from '../../api/types';
 import { ApiError, del, get, patch, post } from '../../api/client';
 import { formatDate } from '../../app/format';
-import { refreshShell, staff } from '../main';
+import { refreshShell, staff } from '../app';
 import { pt } from '../strings';
 import { avatar, busy, errorMessage, esc, failure, loading, render, toast, navId, stale } from '../ui';
 import { readablePassword } from './access';

@@ -262,6 +262,7 @@ function setupReplay(): void {
   });
   v.replay.speed = 1;
   els.btnReplaySpeed.textContent = '1×';
+  els.btnReplaySpeed.title = t('replay.speed');
 
   // One tick per counted rep, so a physio can jump straight to any of them.
   const total = v.replay.durationMs;

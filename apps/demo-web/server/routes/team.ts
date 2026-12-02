@@ -234,6 +234,7 @@ export function teamRoutes(r: Router): void {
         email: p.email,
         status: p.status,
         createdAt: iso(p.created_at),
+        consentAt: p.consent_at ? iso(p.consent_at) : null,
       },
       programs: programs.map((pr) => ({
         id: pr.id,

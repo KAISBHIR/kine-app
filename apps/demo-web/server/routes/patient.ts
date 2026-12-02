@@ -1,8 +1,9 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import type { SessionRecord } from '@kine/shared';
-import type { PatientMeDto, UploadSessionBody } from '../../src/api/types';
+import { CONSENT_VERSION, type PatientMeDto, type UploadSessionBody } from '../../src/api/types';
 import { isScheduled, nextScheduled } from '../../src/api/schedule';
 import {
+  endAllSessions,
   endSession,
   guardAttempts,
   hashCode,
@@ -87,8 +88,8 @@ export function patientRoutes(r: Router): void {
   r.on('GET', '/patient/me', async (ctx) => {
     const s = await requirePatient(ctx);
     const today = date(ctx.query.get('today'), 'today');
-    const p = await one<{ first_name: string; locale: string; center_name: string }>(
-      `select p.first_name, p.locale, c.name as center_name
+    const p = await one<{ first_name: string; locale: string; center_name: string; consent_version: string | null }>(
+      `select p.first_name, p.locale, p.consent_version, c.name as center_name
          from patients p join centers c on c.id = p.center_id where p.id = $1`,
       [s.patientId],
     );
@@ -106,6 +107,7 @@ export function patientRoutes(r: Router): void {
     const dto: PatientMeDto = {
       patient: { id: s.patientId, firstName: p!.first_name, locale: p!.locale },
       center: { name: p!.center_name },
+      consentRequired: p!.consent_version !== CONSENT_VERSION,
       program,
       scheduledToday: isScheduled(program, today),
       doneToday: doneToday !== null,
@@ -114,6 +116,29 @@ export function patientRoutes(r: Router): void {
       feedback: reviewed.map((row) => ({ sessionId: row.id, localDate: row.local_date, review: toReview(row, false)! })),
     };
     return dto;
+  });
+
+  /** The patient agrees to the privacy notice shown in the app. */
+  r.on('POST', '/patient/consent', async (ctx) => {
+    requireAppHeader(ctx);
+    const s = await requirePatient(ctx);
+    const b = await readJson<{ version?: unknown }>(ctx);
+    if (b.version !== CONSENT_VERSION) throw new HttpError(409, 'stale_notice');
+    await q('update patients set consent_at = now(), consent_version = $1 where id = $2', [CONSENT_VERSION, s.patientId]);
+    return { ok: true };
+  });
+
+  /**
+   * Withdrawing consent: nothing more is uploaded and every device of the
+   * patient is signed out. What the centre already holds stays until the
+   * centre erases it (the patient is told to ask).
+   */
+  r.on('POST', '/patient/consent/withdraw', async (ctx) => {
+    requireAppHeader(ctx);
+    const s = await requirePatient(ctx);
+    await q('update patients set consent_at = null, consent_version = null where id = $1', [s.patientId]);
+    await endAllSessions(s.patientId);
+    return { ok: true };
   });
 
   r.on('GET', '/patient/sessions', async (ctx) => {
@@ -135,6 +160,7 @@ export function patientRoutes(r: Router): void {
   r.on('POST', '/patient/sessions', async (ctx) => {
     requireAppHeader(ctx);
     const s = await requirePatient(ctx);
+    await requireConsent(s.patientId);
     const b = await readJson<UploadSessionBody>(ctx);
     const rec = validRecord(b.record);
     const localDate = date(b.localDate, 'localDate');
@@ -187,6 +213,7 @@ export function patientRoutes(r: Router): void {
   r.on('POST', '/patient/video-upload', async (ctx) => {
     requireAppHeader(ctx);
     const s = await requirePatient(ctx);
+    await requireConsent(s.patientId);
     const body = await readJson<HandleUploadBody>(ctx);
     const prefix = `videos/${s.patientId}/`;
     return handleUpload({
@@ -227,6 +254,12 @@ export function patientRoutes(r: Router): void {
     if (!row) throw new HttpError(404, 'not_found');
     return { ok: true };
   });
+}
+
+/** Nothing reaches the centre without the patient's agreement to the current notice. */
+async function requireConsent(patientId: string): Promise<void> {
+  const row = await one<{ consent_version: string | null }>('select consent_version from patients where id = $1', [patientId]);
+  if (row?.consent_version !== CONSENT_VERSION) throw new HttpError(403, 'consent_required');
 }
 
 /** A link or code that is valid right now, marked as used. */

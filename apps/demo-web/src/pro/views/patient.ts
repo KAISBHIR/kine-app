@@ -3,7 +3,7 @@ import { del, get, patch } from '../../api/client';
 import type { PatientExportDto } from '../../api/types';
 import { dayOfWeek, localDateOf } from '../../api/schedule';
 import { formatDate, formatTime, relativeDay } from '../../app/format';
-import { go, staff } from '../main';
+import { go, staff } from '../app';
 import { pt, type ProKey } from '../strings';
 import { avatar, busy, errorMessage, esc, failure, icon, loading, qualityChip, render, statusChip, toast, navId, stale } from '../ui';
 import { renderAccess } from './access';
@@ -43,6 +43,9 @@ export async function showPatient(id: string, tab: PatientTab): Promise<void> {
           .filter(Boolean)
           .map(esc)
           .join(' · ')}${p.status !== 'active' ? ` · <span class="dchip dchip--none">${esc(pt(p.status === 'paused' ? 'info.paused' : 'info.archived'))}</span>` : ''}</p>
+        <p class="phead__consent ${p.consentAt ? 'is-ok' : ''}">${esc(
+          p.consentAt ? pt('consent.given', { date: formatDate(p.consentAt, { weekday: undefined }) }) : pt('consent.pendingStep'),
+        )}</p>
       </div>
     </header>
     ${
@@ -81,8 +84,8 @@ function renderFollow(box: HTMLElement, d: PatientDetailDto): void {
           const label = `${formatDate(c.date, { weekday: 'short', month: 'short' })} — ${pt(`status.${c.status}` as ProKey)}`;
           const inner = `<span class="cal__d">${Number(c.date.slice(8))}</span>${c.quality !== null ? `<span class="cal__q">${c.quality}</span>` : ''}`;
           return c.sessionId
-            ? `<a class="cal__day cal__day--${c.status}" href="#/sessions/${esc(c.sessionId)}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</a>`
-            : `<span class="cal__day cal__day--${c.status}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</span>`;
+            ? `<a class="cal__day cal__day--${c.status}" href="#/sessions/${esc(c.sessionId)}" title="${esc(label)}">${inner}<span class="sr">${esc(label)}</span></a>`
+            : `<span class="cal__day cal__day--${c.status}" title="${esc(label)}">${inner}<span class="sr">${esc(label)}</span></span>`;
         })
         .join(''),
     );

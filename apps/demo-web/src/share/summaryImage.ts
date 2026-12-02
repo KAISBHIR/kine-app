@@ -25,8 +25,8 @@ const C = {
 function fonts(locale: Locale) {
   const ar = locale === 'ar';
   return {
-    display: ar ? '"Noto Sans Arabic", sans-serif' : '"Plus Jakarta Sans", "Inter", sans-serif',
-    body: ar ? '"Noto Sans Arabic", sans-serif' : '"Inter", sans-serif',
+    display: ar ? '"Noto Sans Arabic", sans-serif' : '"Plus Jakarta Sans", "Inter Variable", sans-serif',
+    body: ar ? '"Noto Sans Arabic", sans-serif' : '"Inter Variable", sans-serif',
   };
 }
 

@@ -87,8 +87,8 @@ export async function renderReplayClip(
   const ctx = canvas.getContext('2d')!;
   const rtl = RTL_LOCALES.has(getLocale());
   ctx.direction = rtl ? 'rtl' : 'ltr';
-  const display = getLocale() === 'ar' ? '"Noto Sans Arabic", sans-serif' : '"Plus Jakarta Sans", "Inter", sans-serif';
-  const body = getLocale() === 'ar' ? '"Noto Sans Arabic", sans-serif' : '"Inter", sans-serif';
+  const display = getLocale() === 'ar' ? '"Noto Sans Arabic", sans-serif' : '"Plus Jakarta Sans", "Inter Variable", sans-serif';
+  const body = getLocale() === 'ar' ? '"Noto Sans Arabic", sans-serif' : '"Inter Variable", sans-serif';
 
   // The skeleton is drawn into its own canvas, then composited under the
   // captions, so drawSkeleton's clearRect never wipes the titles.

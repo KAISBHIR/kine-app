@@ -11,13 +11,19 @@ import { build } from 'esbuild';
 import { cp, mkdir, rm, writeFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CACHE_ROUTES, SECURITY_HEADERS } from './security.mjs';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(app, '.vercel', 'output');
 
-for (const model of ['pose_landmarker_full.task', 'pose_landmarker_lite.task']) {
-  await stat(join(app, 'dist', 'models', model)).catch(() => {
-    console.error(`✗ dist/models/${model} missing — run npm run fetch:model, then vite build`);
+for (const model of [
+  'models/pose_landmarker_full.task',
+  'models/pose_landmarker_lite.task',
+  'mediapipe/vision_wasm_internal.wasm',
+  'mediapipe/vision_wasm_nosimd_internal.wasm',
+]) {
+  await stat(join(app, 'dist', model)).catch(() => {
+    console.error(`✗ dist/${model} missing — run npm run fetch:model, then vite build`);
     process.exit(1);
   });
 }
@@ -52,6 +58,8 @@ await writeFile(
     {
       version: 3,
       routes: [
+        { src: '^/(.*)$', headers: SECURITY_HEADERS, continue: true },
+        ...CACHE_ROUTES,
         { src: '^/api/(.*)$', dest: '/api?__path=$1' },
         { handle: 'filesystem' },
         { src: '^/pro(/.*)?$', dest: '/pro.html' },

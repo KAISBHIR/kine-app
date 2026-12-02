@@ -3,10 +3,12 @@ import { HttpError, parseCookies, Router, sendJson, type Ctx } from './http';
 import { patientRoutes } from './routes/patient';
 import { proRoutes } from './routes/pro';
 import { teamRoutes } from './routes/team';
+import { opsRoutes } from './routes/ops';
 
 const router = new Router();
 proRoutes(router);
 teamRoutes(router);
+opsRoutes(router);
 patientRoutes(router);
 
 /**

@@ -30,6 +30,7 @@ const centres = await sql.query(
   `delete from centers c where exists (select 1 from staff s where s.center_id = c.id and s.email like '%@example.test')
    returning c.id`,
 );
-await sql.query(`delete from login_attempts where key like 'signup:%' or key like 'recover:%'`);
+await sql.query(`delete from login_attempts where key like 'signup:%' or key like 'recover:%' or key like 'err:%'`);
+await sql.query(`delete from client_errors where message = 'smoke test error'`);
 const left = await sql.query('select (select count(*)::int from centers) as centres, (select count(*)::int from sessions) as sessions');
 console.log(`✓ removed ${centres.length} test centre(s), ${blobs} video(s); remaining:`, left[0]);

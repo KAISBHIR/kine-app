@@ -50,7 +50,8 @@ import {
   SEEN_VISIBILITY,
 } from './hud';
 
-export const APP_VERSION = '0.3.0-demo';
+import { APP_VERSION } from '../version';
+export { APP_VERSION };
 
 /** Time the body must stay in frame before counting starts — shown as 3-2-1. */
 const SETUP_STABLE_MS = 1800;

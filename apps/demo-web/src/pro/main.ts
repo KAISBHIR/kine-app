@@ -1,3 +1,11 @@
+import '@fontsource-variable/inter';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/noto-sans-arabic/400.css';
+import '@fontsource/noto-sans-arabic/600.css';
+import '@fontsource/noto-sans-arabic/700.css';
+import '@fontsource/noto-sans-arabic/800.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/components.css';
@@ -8,8 +16,13 @@ import type { Locale } from '@kine/shared';
 import type { StaffMeDto } from '../api/types';
 import { ApiError, get, post } from '../api/client';
 import { getLocale, loadStoredLocale, setLocale } from '../i18n';
+import { currentStaff, registerShell, setStaff, staff } from './app';
 import { pt } from './strings';
-import { esc, icon, nextNav } from './ui';
+import { esc, failure, icon, nextNav } from './ui';
+import { installErrorReporting, reportError } from '../api/errors';
+import { APP_VERSION } from '../version';
+
+installErrorReporting('pro', APP_VERSION);
 import { enter, showAuth } from './views/auth';
 import { showSettings } from './views/settings';
 import { showToday } from './views/today';
@@ -24,29 +37,25 @@ import { showSession } from './views/session';
  *   #/today · #/patients · #/new · #/patients/:id[/program|/access|/info] · #/sessions/:id
  */
 
-let me: StaffMeDto | null = null;
-
-export function staff(): StaffMeDto {
-  return me!;
-}
-
-export function go(hash: string): void {
-  if (location.hash === hash) void route();
-  else location.hash = hash;
-}
-
 async function route(): Promise<void> {
-  if (!me) return;
+  if (!currentStaff()) return;
   nextNav();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   markNav(parts[0] ?? 'today');
   const [a, b, c] = parts;
-  if (a === 'patients' && b) return showPatient(b, (c as 'program' | 'access' | 'info' | undefined) ?? 'follow');
-  if (a === 'patients') return showPatients();
-  if (a === 'new') return showNewPatient();
-  if (a === 'sessions' && b) return showSession(b);
-  if (a === 'settings') return showSettings();
-  return showToday();
+  try {
+    if (a === 'patients' && b) return await showPatient(b, (c as 'program' | 'access' | 'info' | undefined) ?? 'follow');
+    if (a === 'patients') return await showPatients();
+    if (a === 'new') return showNewPatient();
+    if (a === 'sessions' && b) return await showSession(b);
+    if (a === 'settings') return await showSettings();
+    return await showToday();
+  } catch (e) {
+    // A page that fails to draw stays a page error — never a sign-out.
+    console.error('[pro] view failed', e);
+    failure(e);
+    reportError(e);
+  }
 }
 
 function markNav(section: string): void {
@@ -54,14 +63,6 @@ function markNav(section: string): void {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-nav]')) {
     if (a.dataset.nav === key) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
-  }
-}
-
-/** The review badge in the navigation; views refresh it after a review. */
-export function setReviewBadge(n: number): void {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-badge]')) {
-    el.textContent = String(n);
-    el.hidden = n === 0;
   }
 }
 
@@ -77,7 +78,7 @@ function shell(): void {
         <div class="side__brand">
           <svg class="side__logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><circle cx="11.5" cy="9" r="2.6" fill="#fff"/><path d="M11.5 13v8h7.5l5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div class="side__names">
-            <span class="side__center">${esc(me!.center.name)}</span>
+            <span class="side__center">${esc(staff().center.name)}</span>
             <span class="side__product">${esc(pt('brand'))}</span>
           </div>
         </div>
@@ -99,7 +100,7 @@ function shell(): void {
           </button>
           <button id="pro-logout" class="iconbtn" aria-label="${esc(pt('nav.logout'))}" title="${esc(pt('nav.logout'))}">${icon('logout')}</button>
         </div>
-        <p class="side__user">${esc(me!.staff.name)} · <a href="/" class="side__app">${esc(pt('nav.patientApp'))}</a></p>
+        <p class="side__user">${esc(staff().staff.name)} · <a href="/" class="side__app">${esc(pt('nav.patientApp'))}</a></p>
       </aside>
       <main id="pro-main" class="pro-main" tabindex="-1"></main>
     </div>`;
@@ -122,7 +123,7 @@ function shell(): void {
   });
   document.getElementById('pro-logout')!.addEventListener('click', () => {
     void post('/staff/logout').finally(() => {
-      me = null;
+      setStaff(null);
       void boot();
     });
   });
@@ -135,14 +136,14 @@ function applyTheme(theme: 'light' | 'dark'): void {
 }
 
 /** After the centre name changes: same page, new header. */
-export function refreshShell(dto: StaffMeDto): void {
-  me = dto;
+function refreshShell(dto: StaffMeDto): void {
+  setStaff(dto);
   shell();
   markNav(location.hash.replace(/^#\/?/, '').split('/')[0] ?? 'today');
 }
 
-export async function signedIn(dto: StaffMeDto): Promise<void> {
-  me = dto;
+async function signedIn(dto: StaffMeDto): Promise<void> {
+  setStaff(dto);
   shell();
   if (!location.hash || location.hash === '#') location.hash = '#/today';
   await route();
@@ -155,13 +156,17 @@ async function boot(): Promise<void> {
     applyTheme('light');
   }
   setLocale(loadStoredLocale() ?? 'fr');
+  let dto: StaffMeDto;
   try {
-    await enter(await get<StaffMeDto>('/staff/me'));
+    dto = await get<StaffMeDto>('/staff/me');
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) showAuth('login');
     else showAuth('login', e);
+    return;
   }
+  await enter(dto);
 }
 
+registerShell({ route, signedIn, refreshShell });
 window.addEventListener('hashchange', () => void route());
 void boot();

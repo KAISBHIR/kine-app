@@ -52,6 +52,7 @@ export function exerciseCard(ex: ExerciseRecord): HTMLLIElement {
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-valuenow', String(s.reps));
   bar.setAttribute('aria-valuemax', String(ex.targetReps));
+  bar.setAttribute('aria-label', `${safeExerciseName(ex.exerciseId)} — ${s.reps}/${ex.targetReps} ${t('done.repsShort')}`);
   const fill = document.createElement('span');
   fill.style.setProperty('--p', String(Math.min(1, s.reps / ex.targetReps)));
   bar.append(fill);

@@ -88,7 +88,8 @@ function row(p: PatientListItemDto): string {
   return `<li><a class="prow" href="#/patients/${esc(p.id)}">
     ${avatar(p.firstName, p.lastName)}
     <span class="prow__name">${esc(`${p.firstName} ${p.lastName}`.trim())}
-      ${p.toReview ? `<span class="prow__badge">${esc(pt('patients.toReview', { n: p.toReview }))}</span>` : ''}</span>
+      ${p.toReview ? `<span class="prow__badge">${esc(pt('patients.toReview', { n: p.toReview }))}</span>` : ''}
+      ${!p.consent ? `<span class="prow__badge prow__badge--muted">${esc(pt('consent.pending'))}</span>` : ''}</span>
     <span class="prow__cell prow__today"><small>${esc(pt('patients.today'))}</small>${today}</span>
     <span class="prow__cell prow__adh"><small>${esc(pt('patients.adherence'))}</small><span class="prow__meter">${adherence}</span></span>
     <span class="prow__cell prow__last"><small>${esc(pt('patients.last'))}</small>

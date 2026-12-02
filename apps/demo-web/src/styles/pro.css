@@ -695,7 +695,7 @@ body.pro {
 
 .cal__day--done {
   background: var(--good);
-  color: #ffffff;
+  color: var(--good-ink);
 }
 
 .cal__day--extra {
@@ -1563,3 +1563,42 @@ a.btn {
   color: var(--muted);
 }
 
+
+/* --- consent & terms ------------------------------------------------------- */
+
+.terms {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.terms input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--primary);
+}
+
+.terms a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.prow__badge--muted {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.phead__consent {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--warn-text);
+}
+
+.phead__consent.is-ok {
+  color: var(--good);
+}

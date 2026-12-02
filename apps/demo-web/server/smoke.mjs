@@ -50,11 +50,15 @@ let r = await physio.call('POST', '/staff/signup', {
   name: 'Dr Test',
   email: `owner-${stamp}@example.test`,
   password: 'motdepasse-solide',
+  acceptTerms: true,
 });
 check('physio creates a centre', r.status === 200 && r.json?.center?.name === 'Centre Test', r);
 
-r = await physio.call('POST', '/staff/signup', { centerName: 'Centre Bis', name: 'Dr Bis', email: `owner-${stamp}@example.test`, password: 'abcdefgh' });
+r = await physio.call('POST', '/staff/signup', { centerName: 'Centre Bis', name: 'Dr Bis', email: `owner-${stamp}@example.test`, password: 'abcdefgh', acceptTerms: true });
 check('same email cannot sign up twice', r.status === 409, r);
+
+r = await new Client().call('POST', '/staff/signup', { centerName: 'Sans CGU', name: 'Dr X', email: `noterms-${stamp}@example.test`, password: 'motdepasse-solide' });
+check('a centre cannot be created without accepting the terms', r.status === 400 && r.json?.error === 'terms_required', r);
 
 r = await physio.call('POST', '/pro/patients', { firstName: 'Amina', lastName: 'B.', birthYear: 1958 }, { header: false });
 check('mutation without the app header is refused (CSRF)', r.status === 403, r);
@@ -85,7 +89,7 @@ const link = (await physio.call('POST', `/pro/patients/${patientId}/access`, { k
 const code = (await physio.call('POST', `/pro/patients/${patientId}/access`, { kind: 'code' })).json;
 check('a personal link and a 6-digit code are issued', link?.secret?.length > 20 && /^\d{6}$/.test(code?.secret ?? ''), { link, code });
 
-r = await physio.call('PUT', `/pro/patients/${patientId}/credentials`, { email: `amina-${stamp}@example.test`, password: 'amina2026' });
+r = await physio.call('PUT', `/pro/patients/${patientId}/credentials`, { email: `amina-${stamp}@example.test`, password: 'amina2026', acceptTerms: true });
 check('physio sets an email + password', r.status === 200, r);
 
 // --- the three ways in --------------------------------------------------------
@@ -96,14 +100,30 @@ check('a wrong code is refused', r.status === 401, r);
 r = await patient2.call('POST', '/patient/code', { code: code.secret });
 check('patient signs in with the code', r.status === 200, r);
 const viaEmail = new Client();
-r = await viaEmail.call('POST', '/patient/login', { email: `amina-${stamp}@example.test`, password: 'amina2026' });
+r = await viaEmail.call('POST', '/patient/login', { email: `amina-${stamp}@example.test`, password: 'amina2026', acceptTerms: true });
 check('patient signs in with email + password', r.status === 200, r);
-r = await viaEmail.call('POST', '/patient/login', { email: `amina-${stamp}@example.test`, password: 'wrong' });
+r = await viaEmail.call('POST', '/patient/login', { email: `amina-${stamp}@example.test`, password: 'wrong', acceptTerms: true });
 check('a wrong password is refused', r.status === 401, r);
 
 r = await patient.call('GET', `/patient/me?today=${today}`);
 check('patient sees today is a session day', r.json?.scheduledToday === true && r.json?.program?.items?.length === 2, r.json);
 check('patient sees the centre name', r.json?.center?.name === 'Centre Test', r.json);
+
+check('the patient is asked for consent first', r.json?.consentRequired === true, r.json);
+
+// --- consent before anything is sent -----------------------------------------------
+const earlyRecord = { id: `s_${stamp}_early`, schemaVersion: 1, startedAt: new Date().toISOString(), endedAt: new Date().toISOString(), locale: 'fr', appVersion: 'smoke', exercises: [], totals: { reps: 0, quality: null, durationMs: 0, exercisesDone: 0, exercisesPlanned: 0 }, skeleton: null, video: null };
+r = await patient.call('POST', '/patient/sessions', { record: earlyRecord, localDate: today, programId: null });
+check('no upload is accepted before consent', r.status === 403 && r.json?.error === 'consent_required', r);
+r = await patient.call('POST', '/patient/consent', { version: '2000-01-01' });
+check('consent to an outdated notice is refused', r.status === 409, r);
+const { CONSENT_VERSION } = await import('../src/api/types.ts').catch(() => ({ CONSENT_VERSION: '2026-12-02' }));
+r = await patient.call('POST', '/patient/consent', { version: CONSENT_VERSION });
+check('the patient agrees to the privacy notice', r.status === 200, r);
+r = await patient.call('GET', `/patient/me?today=${today}`);
+check('consent is recorded', r.json?.consentRequired === false, r.json);
+r = await physio.call('GET', `/pro/patients/${patientId}?today=${today}`);
+check('the physio sees the consent date', typeof r.json?.patient?.consentAt === 'string', r.json?.patient);
 
 // --- a session goes up -----------------------------------------------------------
 const sessionId = `s_${stamp}_smoke1`;
@@ -154,7 +174,7 @@ r = await physio.call('GET', `/pro/patients/${patientId}?today=${today}`);
 check('patient file: calendar of 28 days with today done', r.json?.calendar?.length === 28 && r.json?.calendar?.at(-1)?.status === 'done', r.json?.calendar?.at(-1));
 
 // --- isolation ---------------------------------------------------------------------
-await other.call('POST', '/staff/signup', { centerName: 'Autre centre', name: 'Autre', email: `other-${stamp}@example.test`, password: 'motdepasse-solide' });
+await other.call('POST', '/staff/signup', { centerName: 'Autre centre', name: 'Autre', email: `other-${stamp}@example.test`, password: 'motdepasse-solide', acceptTerms: true });
 r = await other.call('GET', `/pro/patients/${patientId}?today=${today}`);
 check("another centre cannot open this patient", r.status === 404, r);
 r = await other.call('GET', `/pro/sessions/${sessionId}`);
@@ -169,10 +189,28 @@ check('"sign out everywhere" ends the patient sessions', r.status === 401, r);
 r = await new Client().call('POST', '/patient/join', { token: link.secret });
 check('a revoked link no longer works', r.status === 401, r);
 
+// --- withdrawing consent ---------------------------------------------------------
+const withdrawCode = (await physio.call('POST', `/pro/patients/${patientId}/access`, { kind: 'code' })).json;
+const pw = new Client();
+await pw.call('POST', '/patient/code', { code: withdrawCode.secret });
+await pw.call('POST', '/patient/consent', { version: CONSENT_VERSION });
+r = await pw.call('POST', '/patient/consent/withdraw');
+check('the patient withdraws consent', r.status === 200, r);
+r = await pw.call('GET', `/patient/me?today=${today}`);
+check('withdrawal signs the patient out', r.status === 401, r);
+r = await physio.call('GET', `/pro/patients/${patientId}?today=${today}`);
+check('the physio sees consent is no longer given', r.json?.patient?.consentAt === null, r.json?.patient);
+
+// --- operations ------------------------------------------------------------------
+r = await new Client().call('GET', '/health');
+check('health check answers and reaches the database', r.status === 200 && r.json?.ok === true, r);
+r = await new Client().call('POST', '/client-errors', { app: 'patient', message: 'smoke test error', stack: 'at smoke', path: '/x#join=SECRET', appVersion: 'smoke' });
+check('an app error report is accepted', r.status === 200, r);
+
 // --- recovery without email ---------------------------------------------------
 const owner2 = new Client();
 const ownerEmail = `owner2-${stamp}@example.test`;
-r = await owner2.call('POST', '/staff/signup', { centerName: 'Centre Deux', name: 'Dr Deux', email: ownerEmail, password: 'premier-motdepasse' });
+r = await owner2.call('POST', '/staff/signup', { centerName: 'Centre Deux', name: 'Dr Deux', email: ownerEmail, password: 'premier-motdepasse', acceptTerms: true });
 const key1 = r.json?.recoveryKey;
 check('a new centre gets a one-time recovery key', /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/.test(key1 ?? ''), r.json);
 r = await owner2.call('GET', '/staff/me');
@@ -186,16 +224,16 @@ r = await owner2.call('GET', '/staff/me');
 check('recovery signs out the other devices', r.status === 401, r);
 r = await new Client().call('POST', '/staff/recover', { email: ownerEmail, recoveryKey: key1, newPassword: 'encore-un-autre' });
 check('a recovery key works only once', r.status === 401, r);
-r = await new Client().call('POST', '/staff/login', { email: ownerEmail, password: 'premier-motdepasse' });
+r = await new Client().call('POST', '/staff/login', { email: ownerEmail, password: 'premier-motdepasse', acceptTerms: true });
 check('the old password no longer works', r.status === 401, r);
 
 // --- team ---------------------------------------------------------------------
 const colleagueEmail = `physio-${stamp}@example.test`;
-r = await physio.call('POST', '/pro/team', { name: 'Yassine K.', email: colleagueEmail, password: 'temporaire-123' });
+r = await physio.call('POST', '/pro/team', { name: 'Yassine K.', email: colleagueEmail, password: 'temporaire-123', acceptTerms: true });
 check('the owner adds a colleague', r.status === 200 && !!r.json?.id, r);
 const colleagueId = r.json?.id;
 const colleague = new Client();
-r = await colleague.call('POST', '/staff/login', { email: colleagueEmail, password: 'temporaire-123' });
+r = await colleague.call('POST', '/staff/login', { email: colleagueEmail, password: 'temporaire-123', acceptTerms: true });
 check('the colleague signs in and must change the password', r.status === 200 && r.json?.staff?.mustChangePassword === true, r.json);
 r = await colleague.call('GET', `/pro/overview?today=${today}`);
 check('nothing else works before the change', r.status === 403 && r.json?.error === 'password_change_required', r);
@@ -205,7 +243,7 @@ r = await colleague.call('GET', `/pro/overview?today=${today}`);
 check('the colleague sees the centre', r.status === 200 && r.json?.kpis?.activePatients === 1, r.json?.kpis);
 r = await colleague.call('PUT', `/pro/sessions/${sessionId}/review`, { rating: 5, status: 'good', commentPatient: 'Parfait.', noteInternal: '' });
 check('a colleague can review sessions', r.status === 200, r);
-r = await colleague.call('POST', '/pro/team', { name: 'X Y', email: `x-${stamp}@example.test`, password: 'abcdefgh' });
+r = await colleague.call('POST', '/pro/team', { name: 'X Y', email: `x-${stamp}@example.test`, password: 'abcdefgh', acceptTerms: true });
 check('a colleague cannot manage the team', r.status === 403, r);
 r = await colleague.call('DELETE', `/pro/patients/${patientId}`, { confirmName: 'Amina' });
 check('a colleague cannot erase a patient', r.status === 403, r);

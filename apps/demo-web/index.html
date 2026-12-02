@@ -9,12 +9,6 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <title>Kiné à domicile</title>
   </head>
   <body data-screen="language">
@@ -99,6 +93,40 @@
         <div class="welcome-foot">
           <a class="link" href="/pro" data-i18n="welcome.pro">Je suis kinésithérapeute → Espace pro</a>
           <button id="btn-demo" class="link" data-i18n="welcome.demo">Essayer sans compte (démo)</button>
+        </div>
+      </section>
+
+      <!-- Consent: before anything is sent to the centre -->
+      <section id="screen-consent" class="screen page" hidden>
+        <header class="page__head">
+          <p class="kicker" data-i18n="consent.eyebrow">Avant de commencer</p>
+          <h1 data-i18n="consent.title">Vos données, en clair</h1>
+          <p id="consent-lead" class="lead"></p>
+        </header>
+        <div class="card">
+          <ul class="consent-list">
+            <li class="consent-item">
+              <span class="consent-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <span><b data-i18n="consent.whatTitle"></b><span id="consent-what"></span></span>
+            </li>
+            <li class="consent-item">
+              <span class="consent-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>
+              <span><b data-i18n="consent.whoTitle"></b><span id="consent-who"></span></span>
+            </li>
+            <li class="consent-item">
+              <span class="consent-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+              <span><b data-i18n="consent.whereTitle"></b><span id="consent-where"></span></span>
+            </li>
+            <li class="consent-item">
+              <span class="consent-item__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+              <span><b data-i18n="consent.choiceTitle"></b><span id="consent-choice"></span></span>
+            </li>
+          </ul>
+          <a class="link consent-read" href="/privacy.html" target="_blank" rel="noopener" data-i18n="consent.read">Lire la politique de confidentialité complète</a>
+        </div>
+        <div class="actions">
+          <button id="btn-consent-accept" class="btn btn--primary btn--block" data-i18n="consent.accept">J’accepte</button>
+          <button id="btn-consent-refuse" class="btn btn--secondary btn--block" data-i18n="consent.refuse">Je refuse</button>
         </div>
       </section>
 
@@ -260,6 +288,8 @@
         <div class="link-row">
           <button id="btn-home-edit-profile" class="link" data-i18n="home.editProfile">Modifier le profil</button>
           <button id="btn-home-signout" class="link" data-i18n="home.signout" hidden>Se déconnecter</button>
+          <a id="link-home-privacy" class="link link--a" href="/privacy.html" target="_blank" rel="noopener" data-i18n="home.privacy" hidden>Confidentialité</a>
+          <button id="btn-home-withdraw" class="link" data-i18n="home.withdraw" hidden>Retirer mon accord</button>
           <button id="btn-home-language" class="link" data-i18n="home.language" hidden>Langue</button>
           <button id="btn-home-advanced" class="link" data-i18n="home.advanced">Options avancées</button>
         </div>
@@ -454,7 +484,7 @@
               <input id="replay-scrub" class="replay__scrub" type="range" min="0" max="1000" value="0" data-i18n-aria="replay.position" aria-label="Position" />
               <div id="replay-marks" class="replay-marks" aria-hidden="true"></div>
             </div>
-            <button id="btn-replay-speed" class="replay__speed" data-i18n-aria="replay.speed" aria-label="Vitesse">1×</button>
+            <button id="btn-replay-speed" class="replay__speed">1×</button>
           </div>
           <p id="replay-time" class="replay__time">0:00 / 0:00</p>
         </div>

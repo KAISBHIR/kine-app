@@ -1,7 +1,9 @@
 import { issueSignedToken, presignUrl } from '@vercel/blob';
 import { listExercises } from '@kine/exercise-library';
-import type {
-  AccessIssued,
+import {
+  CONSENT_VERSION,
+  TERMS_VERSION,
+  type AccessIssued,
   DayStatus,
   NewPatientBody,
   OverviewDto,
@@ -49,6 +51,7 @@ export function proRoutes(r: Router): void {
     const name = str(b.name, 'name', { min: 2, max: 120 });
     const mail = email(b.email);
     const password = str(b.password, 'password', { min: 8, max: 200 });
+    if (b.acceptTerms !== true) throw new HttpError(400, 'terms_required');
     await guardAttempts(`signup:${ctx.ip}`, 5);
     if (await one('select 1 from staff where email = $1', [mail])) {
       throw new HttpError(409, 'email_taken');
@@ -57,9 +60,9 @@ export function proRoutes(r: Router): void {
     const recoveryKey = newRecoveryKey();
     const center = await one<{ id: string }>('insert into centers (name) values ($1) returning id', [centerName]);
     const staff = await one<{ id: string }>(
-      `insert into staff (center_id, email, name, password_hash, role, recovery_hash)
-       values ($1, $2, $3, $4, 'owner', $5) returning id`,
-      [center!.id, mail, name, hash, hashRecoveryKey(recoveryKey)],
+      `insert into staff (center_id, email, name, password_hash, role, recovery_hash, terms_at, terms_version)
+       values ($1, $2, $3, $4, 'owner', $5, now(), $6) returning id`,
+      [center!.id, mail, name, hash, hashRecoveryKey(recoveryKey), TERMS_VERSION],
     );
     await recordFailure(`signup:${ctx.ip}`); // counts sign-ups too: 5 centres per IP per 15 min
     await startSession(ctx, 'staff', staff!.id, center!.id);
@@ -191,8 +194,9 @@ export function proRoutes(r: Router): void {
       last_at: Date | null;
       last_quality: number | null;
       to_review: number;
+      consent_version: string | null;
     }>(
-      `select p.id, p.first_name, p.last_name, p.status, p.area,
+      `select p.id, p.first_name, p.last_name, p.status, p.area, p.consent_version,
               (select max(started_at) from sessions s where s.patient_id = p.id) as last_at,
               (select (totals->>'quality')::int from sessions s where s.patient_id = p.id
                 order by started_at desc limit 1) as last_quality,
@@ -223,6 +227,7 @@ export function proRoutes(r: Router): void {
         status: p.status,
         area: p.area,
         hasProgram: prog !== null,
+        consent: p.consent_version === CONSENT_VERSION,
         todayStatus: dayStatus(prog, today, today, dates.has(today)),
         adherence14: adherence(prog, today, 14, dates),
         lastSessionAt: p.last_at ? iso(p.last_at) : null,
@@ -298,6 +303,7 @@ export function proRoutes(r: Router): void {
         email: p.email,
         status: p.status,
         createdAt: iso(p.created_at),
+        consentAt: p.consent_version === CONSENT_VERSION && p.consent_at ? iso(p.consent_at) : null,
       },
       program,
       sessions: sessions.map((row) => toSummary(row, true)),
@@ -552,13 +558,15 @@ interface PatientRow {
   has_password: boolean;
   status: 'active' | 'paused' | 'archived';
   created_at: Date;
+  consent_at: Date | null;
+  consent_version: string | null;
 }
 
 /** A patient of this centre, or 404 — never leaks another centre's patient. */
 export async function ownPatient(centerId: string, id: string): Promise<PatientRow> {
   const p = await one<PatientRow>(
     `select id, first_name, last_name, birth_year, area, condition_note, locale, email,
-            (password_hash is not null) as has_password, status, created_at
+            (password_hash is not null) as has_password, status, created_at, consent_at, consent_version
        from patients where id = $1 and center_id = $2`,
     [id, centerId],
   );

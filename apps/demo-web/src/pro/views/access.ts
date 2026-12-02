@@ -2,7 +2,7 @@ import qrcode from 'qrcode-generator';
 import type { AccessIssued, PatientDetailDto } from '../../api/types';
 import { del, post, put } from '../../api/client';
 import { formatDate } from '../../app/format';
-import { staff } from '../main';
+import { staff } from '../app';
 import { pt } from '../strings';
 import { busy, errorMessage, esc, toast } from '../ui';
 

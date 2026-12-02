@@ -1,6 +1,6 @@
 import type { StaffMeDto } from '../../api/types';
 import { ApiError, post } from '../../api/client';
-import { signedIn } from '../main';
+import { signedIn } from '../app';
 import { pt } from '../strings';
 import { busy, errorMessage, esc } from '../ui';
 import { showRecoveryKey } from './key';
@@ -21,7 +21,11 @@ export function showAuth(mode: Mode, error?: unknown): void {
          <label class="field"><span class="field__label">${esc(pt('auth.yourName'))}</span>
            <input class="input" name="name" required minlength="2" autocomplete="name" /></label>
          ${emailField()}
-         ${passwordField('password', 'auth.password', true)}`
+         ${passwordField('password', 'auth.password', true)}
+         <label class="terms"><input type="checkbox" name="acceptTerms" required />
+           <span>${esc(pt('auth.acceptTerms'))
+             .replace('{terms}', `<a href="/terms.html" target="_blank" rel="noopener">${esc(pt('auth.terms'))}</a>`)
+             .replace('{privacy}', `<a href="/privacy.html" target="_blank" rel="noopener">${esc(pt('auth.privacyLink'))}</a>`)}</span></label>`
       : mode === 'recover'
         ? `${emailField()}
            <label class="field"><span class="field__label">${esc(pt('auth.recoveryKey'))}</span>
@@ -66,7 +70,8 @@ export function showAuth(mode: Mode, error?: unknown): void {
   }
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const data: Record<string, unknown> = Object.fromEntries(new FormData(form));
+    if (mode === 'signup') data.acceptTerms = data.acceptTerms === 'on';
     void busy(form.querySelector('button[type="submit"]'), async () => {
       errEl.hidden = true;
       try {
@@ -145,6 +150,7 @@ function authError(err: unknown): string {
     if (err.code === 'bad_recovery') return pt('auth.badRecovery');
     if (err.code === 'email_taken') return pt('auth.taken');
     if (err.code === 'too_many_attempts') return pt('auth.tooMany');
+    if (err.code === 'terms_required') return pt('auth.termsRequired');
   }
   return errorMessage(err);
 }

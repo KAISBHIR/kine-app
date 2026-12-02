@@ -7,6 +7,14 @@ import type { SessionRecord, SessionTotals, ExerciseRecord, SkeletonTrack, Video
 
 export type ReviewStatus = 'good' | 'watch' | 'adjust';
 
+/**
+ * Version of the patient privacy notice (public/privacy.html). Bump it when
+ * the notice changes materially: every patient is asked again.
+ */
+export const CONSENT_VERSION = '2026-12-02';
+/** Version of the terms the centre owner accepts (public/terms.html). */
+export const TERMS_VERSION = '2026-12-02';
+
 export interface ProgramItemDto {
   exerciseId: string;
   targetReps: number;
@@ -61,6 +69,8 @@ export interface SessionDetailDto extends SessionSummaryDto {
 export interface PatientMeDto {
   patient: { id: string; firstName: string; locale: string };
   center: { name: string };
+  /** The patient has not (yet) agreed to the current privacy notice: nothing is uploaded. */
+  consentRequired: boolean;
   program: ProgramDto | null;
   /** Today in the patient's calendar is a scheduled day of the programme. */
   scheduledToday: boolean;
@@ -114,6 +124,8 @@ export interface PatientListItemDto {
   status: 'active' | 'paused' | 'archived';
   area: string;
   hasProgram: boolean;
+  /** The patient agreed to the current privacy notice. */
+  consent: boolean;
   todayStatus: DayStatus;
   /** Scheduled days done over the last 14 days, 0..1. Null when nothing was scheduled. */
   adherence14: number | null;
@@ -147,6 +159,8 @@ export interface PatientDetailDto {
     email: string | null;
     status: 'active' | 'paused' | 'archived';
     createdAt: string;
+    /** When the patient agreed to the current privacy notice; null = not yet. */
+    consentAt: string | null;
   };
   program: ProgramDto | null;
   sessions: SessionSummaryDto[];

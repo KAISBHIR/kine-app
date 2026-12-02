@@ -114,6 +114,26 @@ type Key =
   | 'replay.hint'
   | 'replay.play'
   | 'replay.pause'
+  | 'consent.eyebrow'
+  | 'consent.title'
+  | 'consent.lead'
+  | 'consent.whatTitle'
+  | 'consent.what'
+  | 'consent.whoTitle'
+  | 'consent.who'
+  | 'consent.whereTitle'
+  | 'consent.where'
+  | 'consent.choiceTitle'
+  | 'consent.choice'
+  | 'consent.read'
+  | 'consent.accept'
+  | 'consent.refuse'
+  | 'consent.refuseConfirm'
+  | 'consent.refused'
+  | 'home.privacy'
+  | 'home.withdraw'
+  | 'home.withdrawConfirm'
+  | 'home.withdrawn'
   | 'home.signoutConfirm'
   | 'history.reviewed'
   | 'home.followedBy'
@@ -360,6 +380,26 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Squelette enregistré — aucune image de vous n’est stockée.',
     'replay.play': 'Lecture',
     'replay.pause': 'Pause',
+    'consent.eyebrow': "Avant de commencer",
+    'consent.title': "Vos données, en clair",
+    'consent.lead': "{center} vous suit avec cette application. Voici ce qui se passe avec vos séances.",
+    'consent.whatTitle': "Ce qui est envoyé",
+    'consent.what': "Le mouvement de votre squelette (des points, aucune image de vous), le nombre de répétitions et leur qualité. La vidéo de la caméra seulement si vous cochez la case avant une séance.",
+    'consent.whoTitle': "Qui le voit",
+    'consent.who': "Votre kinésithérapeute et l’équipe de {center}. Personne d’autre.",
+    'consent.whereTitle': "Où et combien de temps",
+    'consent.where': "Sur des serveurs en Europe, tant que votre centre suit votre rééducation. Votre kiné peut tout vous remettre ou tout effacer à votre demande.",
+    'consent.choiceTitle': "Votre choix",
+    'consent.choice': "Vous pouvez retirer votre accord à tout moment, depuis l’accueil de l’application.",
+    'consent.read': "Lire la politique de confidentialité complète",
+    'consent.accept': "J’accepte",
+    'consent.refuse': "Je refuse",
+    'consent.refuseConfirm': "Sans votre accord, vos séances ne peuvent pas être envoyées à votre kiné et vous serez déconnecté. Continuer ?",
+    'consent.refused': "Vous avez refusé : rien n’a été envoyé. Parlez-en avec votre kiné si vous changez d’avis.",
+    'home.privacy': "Confidentialité",
+    'home.withdraw': "Retirer mon accord",
+    'home.withdrawConfirm': "Retirer votre accord ? Plus rien ne sera envoyé et vous serez déconnecté. Pour effacer ce qui a déjà été envoyé, demandez-le à votre kiné.",
+    'home.withdrawn': "Accord retiré. Vous êtes déconnecté.",
     'home.signoutConfirm': "Se déconnecter de ce téléphone ? Vous aurez besoin de votre code, lien ou mot de passe pour revenir.",
     'history.reviewed': "Évaluée par votre kiné",
     'home.followedBy': "Suivi par {center}",
@@ -606,6 +646,26 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'إعادة تشغيل الهيكل العظمي المسجَّل — لا تُحفظ أي صورة لك.',
     'replay.play': 'تشغيل',
     'replay.pause': 'إيقاف مؤقت',
+    'consent.eyebrow': "قبل أن تبدأ",
+    'consent.title': "بياناتك بوضوح",
+    'consent.lead': "يتابعك {center} بهذا التطبيق. إليك ما يحدث لجلساتك.",
+    'consent.whatTitle': "ما يُرسَل",
+    'consent.what': "حركة هيكلك (نقاط فقط، دون أي صورة لك)، وعدد التكرارات وجودتها. فيديو الكاميرا فقط إذا اخترت ذلك قبل الجلسة.",
+    'consent.whoTitle': "من يراها",
+    'consent.who': "أخصائي العلاج الطبيعي وفريق {center}. لا أحد غيرهم.",
+    'consent.whereTitle': "أين وإلى متى",
+    'consent.where': "على خوادم في أوروبا، طوال متابعة مركزك لإعادة تأهيلك. يمكن لأخصائي العلاج أن يسلّمك كل بياناتك أو يحذفها بطلب منك.",
+    'consent.choiceTitle': "اختيارك",
+    'consent.choice': "يمكنك سحب موافقتك في أي وقت من الصفحة الرئيسية للتطبيق.",
+    'consent.read': "قراءة سياسة الخصوصية كاملة",
+    'consent.accept': "أوافق",
+    'consent.refuse': "أرفض",
+    'consent.refuseConfirm': "بدون موافقتك لا يمكن إرسال جلساتك إلى أخصائي العلاج وسيتم تسجيل خروجك. متابعة؟",
+    'consent.refused': "لقد رفضت: لم يُرسل أي شيء. تحدّث مع أخصائي العلاج إذا غيّرت رأيك.",
+    'home.privacy': "الخصوصية",
+    'home.withdraw': "سحب موافقتي",
+    'home.withdrawConfirm': "سحب موافقتك؟ لن يُرسل أي شيء بعد الآن وسيتم تسجيل خروجك. لحذف ما أُرسل سابقاً، اطلب ذلك من أخصائي العلاج.",
+    'home.withdrawn': "تم سحب الموافقة. تم تسجيل خروجك.",
     'home.signoutConfirm': "تسجيل الخروج من هذا الهاتف؟ ستحتاج إلى الرمز أو الرابط أو كلمة المرور للعودة.",
     'history.reviewed': "قيّمها أخصائي العلاج",
     'home.followedBy': "بمتابعة {center}",
@@ -851,6 +911,26 @@ const STRINGS: Record<Locale, Dict> = {
     'replay.hint': 'Replays the recorded skeleton — no image of you is ever stored.',
     'replay.play': 'Play',
     'replay.pause': 'Pause',
+    'consent.eyebrow': "Before you start",
+    'consent.title': "Your data, plainly",
+    'consent.lead': "{center} follows you with this app. Here is what happens with your sessions.",
+    'consent.whatTitle': "What is sent",
+    'consent.what': "Your skeleton's movement (points, no image of you), the number of repetitions and their quality. The camera video only if you tick the box before a session.",
+    'consent.whoTitle': "Who sees it",
+    'consent.who': "Your physiotherapist and the {center} team. Nobody else.",
+    'consent.whereTitle': "Where and for how long",
+    'consent.where': "On servers in Europe, for as long as your centre follows your rehab. Your physio can give you everything or erase it all on request.",
+    'consent.choiceTitle': "Your choice",
+    'consent.choice': "You can withdraw your agreement at any time, from the app’s home screen.",
+    'consent.read': "Read the full privacy policy",
+    'consent.accept': "I agree",
+    'consent.refuse': "I refuse",
+    'consent.refuseConfirm': "Without your agreement your sessions cannot be sent to your physio and you will be signed out. Continue?",
+    'consent.refused': "You refused: nothing was sent. Talk to your physio if you change your mind.",
+    'home.privacy': "Privacy",
+    'home.withdraw': "Withdraw my agreement",
+    'home.withdrawConfirm': "Withdraw your agreement? Nothing more will be sent and you will be signed out. To erase what was already sent, ask your physio.",
+    'home.withdrawn': "Agreement withdrawn. You are signed out.",
     'home.signoutConfirm': "Sign out of this phone? You will need your code, link or password to come back.",
     'history.reviewed': "Reviewed by your physio",
     'home.followedBy': "Followed by {center}",

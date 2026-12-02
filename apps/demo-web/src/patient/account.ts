@@ -1,4 +1,4 @@
-import type { PatientMeDto, ProgramDto } from '../api/types';
+import { CONSENT_VERSION, type PatientMeDto, type ProgramDto } from '../api/types';
 import { ApiError, get, post } from '../api/client';
 import { localDateOf } from '../api/schedule';
 import type { ProgramItem } from '../profile';
@@ -73,6 +73,17 @@ export async function joinWithCode(code: string): Promise<void> {
 
 export async function joinWithEmail(email: string, password: string): Promise<void> {
   await post('/patient/login', { email, password });
+}
+
+export async function acceptConsent(): Promise<void> {
+  await post('/patient/consent', { version: CONSENT_VERSION });
+}
+
+/** Stops all uploads and signs every device of the patient out (server side). */
+export async function withdrawConsent(): Promise<void> {
+  await post('/patient/consent/withdraw');
+  me = null;
+  cacheMe(null);
 }
 
 export async function signOut(): Promise<void> {

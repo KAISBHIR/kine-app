@@ -9,6 +9,7 @@ build/
 
 # Model binaries are fetched, not committed: npm run fetch:model -w @kine/demo-web
 *.task
+apps/demo-web/public/mediapipe/
 
 # Recorded landmark fixtures ARE committed on purpose — they are the test suite.
 # Raw video never is.

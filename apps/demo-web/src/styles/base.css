@@ -33,7 +33,7 @@ body {
 }
 
 html[lang="ar"] body {
-  --font-body: "Noto Sans Arabic", "Inter", system-ui, sans-serif;
+  --font-body: "Noto Sans Arabic", "Inter Variable", system-ui, sans-serif;
   --font-display: "Noto Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 

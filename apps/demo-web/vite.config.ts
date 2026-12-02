@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+// @ts-expect-error -- plain JS module shared with the deploy build
+import { SECURITY_HEADERS } from './server/security.mjs';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -18,6 +20,12 @@ export default defineConfig({
     host: true,
     port: 5173,
     // The API runs separately in dev (npm run dev:api); same origin for cookies.
+    proxy: { '/api': 'http://localhost:8787' },
+  },
+  // `vite preview` serves the production build with the production headers,
+  // so the Content-Security-Policy can be tested before deploying.
+  preview: {
+    headers: SECURITY_HEADERS,
     proxy: { '/api': 'http://localhost:8787' },
   },
   build: {

@@ -1,6 +1,6 @@
 import type { NewPatientBody } from '../../api/types';
 import { post } from '../../api/client';
-import { go } from '../main';
+import { go } from '../app';
 import { pt } from '../strings';
 import { busy, errorMessage, esc, render } from '../ui';
 

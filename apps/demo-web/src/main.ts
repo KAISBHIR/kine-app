@@ -1,3 +1,11 @@
+import '@fontsource-variable/inter';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import '@fontsource/noto-sans-arabic/400.css';
+import '@fontsource/noto-sans-arabic/600.css';
+import '@fontsource/noto-sans-arabic/700.css';
+import '@fontsource/noto-sans-arabic/800.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
@@ -16,11 +24,14 @@ import {
   joinTokenFromUrl,
   joinWithLink,
   refreshAccount,
+  acceptConsent,
   setDemo,
   signOut,
+  withdrawConsent,
 } from './patient/account';
 import { flushOutbox, startAutoSync } from './patient/sync';
 import { configureWelcome, errorText, showWelcome } from './screens/welcome';
+import { showConsent } from './screens/consent';
 import { configureCalibration, showCalibration } from './screens/calibration';
 import { configureHistory, showHistory } from './screens/history';
 import { configureHome, goHome, plannedRun, renderHome } from './screens/home';
@@ -29,6 +40,10 @@ import { configureSummary, rerenderSummary, showSummary, toast } from './screens
 import { configureSession, startRun, type Origin } from './session/controller';
 import { requestPersistentStorage } from './store/db';
 import { setVoiceLocale, voice } from './voice';
+import { installErrorReporting } from './api/errors';
+import { APP_VERSION } from './version';
+
+installErrorReporting('patient', APP_VERSION);
 
 // --- session wiring ----------------------------------------------------------
 
@@ -82,6 +97,23 @@ configureWelcome({
     else showProfile();
   },
 });
+els.btnConsentAccept.addEventListener('click', () => {
+  els.btnConsentAccept.disabled = true;
+  void acceptConsent()
+    .then(() => enterAccount(false))
+    .catch((e) => toast(errorText(e)))
+    .finally(() => (els.btnConsentAccept.disabled = false));
+});
+els.btnConsentRefuse.addEventListener('click', () => {
+  if (!confirm(t('consent.refuseConfirm'))) return;
+  void signOut().then(() => showWelcome(t('consent.refused')));
+});
+els.btnHomeWithdraw.addEventListener('click', () => {
+  if (!confirm(t('home.withdrawConfirm'))) return;
+  void withdrawConsent()
+    .then(() => showWelcome(t('home.withdrawn')))
+    .catch((e) => toast(errorText(e)));
+});
 els.btnHomeSignout.addEventListener('click', () => {
   if (!confirm(t('home.signoutConfirm'))) return;
   void signOut().then(() => showWelcome());
@@ -128,6 +160,7 @@ function switchLocale(locale: Locale): void {
   markActiveLocale();
   // Re-render the screen the patient is on, in the new language.
   if (stage() === 'home') renderHome();
+  if (stage() === 'consent') showConsent();
   if (stage() === 'history') void showHistory();
   rerenderSummary();
   // Many Android phones ship without an Arabic voice: say so once, calmly.
@@ -196,6 +229,11 @@ async function enterAccount(firstTime: boolean): Promise<void> {
   if (firstTime && !loadStoredLocale() && (['fr', 'ar', 'en'] as const).includes(me.patient.locale as Locale)) {
     switchLocale(me.patient.locale as Locale);
   }
+  // Nothing is sent to the centre before the patient has agreed.
+  if (me.consentRequired) {
+    showConsent();
+    return;
+  }
   goHome();
   void flushOutbox();
 }
@@ -236,3 +274,12 @@ async function boot(): Promise<void> {
 }
 
 void boot();
+
+// Installable app that opens offline (production builds only: in development
+// a service worker would cache files the dev server is still changing).
+const isProduction = (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD === true;
+if (isProduction && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}

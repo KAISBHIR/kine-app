@@ -5,7 +5,12 @@ import { BasePoseSource } from './base';
 /** Keep in step with the @mediapipe/tasks-vision version in package.json. */
 export const TASKS_VISION_VERSION = '1.0.1';
 
-export const DEFAULT_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VISION_VERSION}/wasm`;
+/**
+ * Served from our own origin (copied by `npm run fetch:model`): patients'
+ * browsers contact no third-party CDN, and a slow or blocked CDN cannot stop
+ * a session.
+ */
+export const DEFAULT_WASM_BASE = '/mediapipe';
 
 /**
  * Vendored locally by `npm run fetch:model`. Do NOT point this at a Google URL

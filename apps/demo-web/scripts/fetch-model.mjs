@@ -4,7 +4,8 @@
  * The demo must not depend on a third-party CDN at pitch time. Run this once
  * after cloning: `npm run fetch:model -w @kine/demo-web`.
  */
-import { mkdir, writeFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, writeFile, stat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,3 +48,21 @@ for (const model of MODELS) {
   await writeFile(dest, buf);
   console.log(`✓ ${model.name} (${(buf.length / 1e6).toFixed(1)} MB)`);
 }
+
+// The MediaPipe runtime (JS loader + WebAssembly) is served from our own
+// origin too: no third-party CDN for patients' browsers to contact, and the
+// app keeps working if that CDN is slow or blocked. Copied from the installed
+// package so the version always matches the JS API.
+const require = createRequire(import.meta.url);
+const wasmSrc = join(dirname(require.resolve('@mediapipe/tasks-vision')), 'wasm');
+const wasmOut = join(HERE, '..', 'public', 'mediapipe');
+await mkdir(wasmOut, { recursive: true });
+for (const f of [
+  'vision_wasm_internal.js',
+  'vision_wasm_internal.wasm',
+  'vision_wasm_nosimd_internal.js',
+  'vision_wasm_nosimd_internal.wasm',
+]) {
+  await copyFile(join(wasmSrc, f), join(wasmOut, f));
+}
+console.log('✓ MediaPipe runtime copied to public/mediapipe/');

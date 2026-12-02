@@ -39,7 +39,9 @@
   --gold: #fcd34d;
 
   /* states */
-  --good: #15803d;
+  --good: #166534;
+  /* text on a solid --good background */
+  --good-ink: #ffffff;
   --good-soft: #e6f6ec;
   --mid: #b45309;
   --mid-soft: #fff4e0;
@@ -54,8 +56,8 @@
   --hero-shadow: 0 24px 50px -24px rgba(15, 80, 90, 0.7);
 
   /* type */
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter Variable", system-ui, sans-serif;
   --fs-xs: 13px;
   --fs-sm: 15px;
   --fs-md: 16.5px;
@@ -119,6 +121,7 @@
   --primary-ink: #04211e;
 
   --good: #4ade80;
+  --good-ink: #052e16;
   --good-soft: rgba(74, 222, 128, 0.12);
   --mid: #fbbf24;
   --mid-soft: rgba(251, 191, 36, 0.12);

@@ -6,7 +6,7 @@ import { localDateOf } from '../../api/schedule';
 import { getLocale } from '../../i18n';
 import { exerciseIllustration } from '../../illustrations';
 import { exercisePosition } from '../../profile';
-import { go } from '../main';
+import { go } from '../app';
 import { pt, type ProKey } from '../strings';
 import { busy, errorMessage, esc, icon, toast } from '../ui';
 
@@ -61,14 +61,14 @@ export function renderProgramEditor(box: HTMLElement, d: PatientDetailDto): void
         <legend class="field__label">${esc(pt('program.days'))} <span id="perweek" class="field__opt"></span></legend>
         <div class="days">${WEEK.map(
           (dw) =>
-            `<button type="button" class="days__btn" data-day="${dw}" aria-pressed="${state.days.has(dw)}" aria-label="${esc(pt(`dayLong.${dw}` as ProKey))}" title="${esc(pt(`dayLong.${dw}` as ProKey))}">${esc(pt(`day.${dw}` as ProKey))}</button>`,
+            `<button type="button" class="days__btn" data-day="${dw}" aria-pressed="${state.days.has(dw)}" title="${esc(pt(`dayLong.${dw}` as ProKey))}">${esc(pt(`day.${dw}` as ProKey))}<span class="sr"> ${esc(pt(`dayLong.${dw}` as ProKey))}</span></button>`,
         ).join('')}</div>
       </fieldset>
       <fieldset class="field">
         <legend class="field__label">${esc(pt('program.exercises'))}</legend>
         <ol id="items" class="items"></ol>
         <div class="items__add">
-          <span class="select"><select id="add-ex">${exercises
+          <span class="select"><select id="add-ex" aria-label="${esc(pt('program.add'))}">${exercises
             .map((e) => `<option value="${e.id}">${esc(name(e.id))} — ${esc(pt(`position.${exercisePosition(e.id)}`))}</option>`)
             .join('')}</select></span>
           <button type="button" id="add-btn" class="btn btn--secondary">${icon('plus')}${esc(pt('program.add'))}</button>

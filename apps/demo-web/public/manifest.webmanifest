@@ -23,5 +23,12 @@
       "sizes": "any",
       "type": "image/svg+xml"
     }
+  ],
+  "id": "/",
+  "scope": "/",
+  "description": "Rééducation à domicile, guidée par la caméra, suivie par votre kinésithérapeute.",
+  "categories": [
+    "health",
+    "medical"
   ]
 }

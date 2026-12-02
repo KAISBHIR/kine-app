@@ -5,7 +5,7 @@ import { isSeatedFront } from '../app/exercise';
 import { escapeHtml, formatDate, relativeDay, safeExerciseName } from '../app/format';
 import { showScreen } from '../app/router';
 import { exerciseIllustration } from '../illustrations';
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 import { account, programRun } from '../patient/account';
 import { exercisePosition, loadProfile, programForArea, type PatientProfile, type ProgramItem } from '../profile';
 import { REST_SECONDS } from '../session/controller';
@@ -46,6 +46,9 @@ export function renderHome(): void {
 
   // Account-only and demo-only controls.
   els.btnHomeSignout.hidden = !me;
+  els.linkHomePrivacy.hidden = !me;
+  els.linkHomePrivacy.href = `/privacy.html#${getLocale()}`;
+  els.btnHomeWithdraw.hidden = !me;
   els.btnHomeEditProfile.hidden = !!me;
   els.btnHomeAdvanced.hidden = !!me;
   els.homeCenter.hidden = !me;

@@ -140,3 +140,24 @@ create index if not exists login_attempts_key_idx on login_attempts(key, created
 alter table staff add column if not exists recovery_hash text;
 alter table staff add column if not exists must_change_password boolean not null default false;
 alter table staff add column if not exists created_by uuid;
+
+-- v3 (2026-12-02): consent. A patient's sessions reach the centre only after
+-- the patient agreed to the current privacy notice; the owner accepts the
+-- terms when creating the centre.
+alter table patients add column if not exists consent_at timestamptz;
+alter table patients add column if not exists consent_version text;
+alter table staff add column if not exists terms_at timestamptz;
+alter table staff add column if not exists terms_version text;
+
+-- Anonymous client error reports (no personal data), for launch monitoring.
+create table if not exists client_errors (
+  id          bigserial primary key,
+  app         text not null,
+  message     text not null,
+  stack       text not null default '',
+  path        text not null default '',
+  app_version text not null default '',
+  user_agent  text not null default '',
+  created_at  timestamptz not null default now()
+);
+create index if not exists client_errors_created_idx on client_errors(created_at desc);

@@ -2,7 +2,7 @@ import type { OverviewDto } from '../../api/types';
 import { get } from '../../api/client';
 import { localDateOf } from '../../api/schedule';
 import { formatDate, formatDuration, formatTime, relativeDay } from '../../app/format';
-import { go, setReviewBadge, staff } from '../main';
+import { go, setReviewBadge, staff } from '../app';
 import { pt } from '../strings';
 import { avatar, esc, failure, icon, loading, qualityChip, render, statusChip, navId, stale } from '../ui';
 

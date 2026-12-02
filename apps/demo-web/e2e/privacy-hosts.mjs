@@ -1,0 +1,30 @@
+import { chromium } from 'playwright-core';
+const base = (process.argv[2] ?? 'http://localhost:5173').replace(/\/$/, '');
+const origin = new URL(base).origin;
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'] });
+const page = await ctx.newPage();
+const hosts = new Map();
+const logs = [];
+page.on('request', (r) => {
+  const u = new URL(r.url());
+  if (u.protocol.startsWith('http')) hosts.set(u.origin, (hosts.get(u.origin) ?? 0) + 1);
+});
+page.on('console', (m) => logs.push(m.text()));
+page.on('pageerror', (e) => logs.push('pageerror ' + e.message));
+await page.addInitScript(() => {
+  localStorage.setItem('kine.demo.v1', '1');
+  localStorage.setItem('kine.profile.v1', JSON.stringify({ name: 'Amina', age: 67, area: 'shoulder', prescriber: 'physio' }));
+});
+await page.goto(`${base}/`);
+await page.waitForSelector('#screen-home:not([hidden])');
+await page.click('#btn-home-start');
+await page.waitForTimeout(12000);
+const fontOk = await page.evaluate(() => document.fonts.check('16px "Inter Variable"') && document.fonts.check('700 16px "Plus Jakarta Sans"'));
+console.log('pose graph started:', logs.some((l) => l.includes('Graph successfully started')));
+console.log('status:', await page.textContent('#status-text'));
+console.log('fonts loaded locally:', fontOk);
+console.log('origins contacted:', Object.fromEntries(hosts));
+console.log('third parties:', [...hosts.keys()].filter((h) => h !== origin));
+console.log('errors:', logs.filter((l) => l.startsWith('pageerror') || /refused|blocked|CSP/i.test(l)));
+await browser.close();

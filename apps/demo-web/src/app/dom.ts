@@ -11,6 +11,14 @@ function must<T extends Element>(id: string): T {
 export const els = {
   // screens
   screenWelcome: must<HTMLElement>('screen-welcome'),
+  screenConsent: must<HTMLElement>('screen-consent'),
+  consentLead: must<HTMLElement>('consent-lead'),
+  consentWhat: must<HTMLElement>('consent-what'),
+  consentWho: must<HTMLElement>('consent-who'),
+  consentWhere: must<HTMLElement>('consent-where'),
+  consentChoice: must<HTMLElement>('consent-choice'),
+  btnConsentAccept: must<HTMLButtonElement>('btn-consent-accept'),
+  btnConsentRefuse: must<HTMLButtonElement>('btn-consent-refuse'),
   screenLanguage: must<HTMLElement>('screen-language'),
   screenProfile: must<HTMLElement>('screen-profile'),
   screenHome: must<HTMLElement>('screen-home'),
@@ -50,6 +58,8 @@ export const els = {
   homeFeedbackText: must<HTMLElement>('home-feedback-text'),
   homePlanNote: must<HTMLElement>('home-plan-note'),
   btnHomeSignout: must<HTMLButtonElement>('btn-home-signout'),
+  linkHomePrivacy: must<HTMLAnchorElement>('link-home-privacy'),
+  btnHomeWithdraw: must<HTMLButtonElement>('btn-home-withdraw'),
   homeProgram: must<HTMLOListElement>('home-program'),
   homeSessionInfo: must<HTMLElement>('home-session-info'),
   homeTip: must<HTMLElement>('home-tip'),

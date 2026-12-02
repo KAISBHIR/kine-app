@@ -6,7 +6,7 @@ import { formatDate, formatDuration, formatTime } from '../../app/format';
 import { ARM_INDICES, SkeletonReplay, fitFramesToBody } from '../../replay';
 import { inflateTrack, repMarkers } from '../../store/record';
 import { correctionsHtml, exerciseCard } from '../../ui/report';
-import { go } from '../main';
+import { go } from '../app';
 import { pt, type ProKey } from '../strings';
 import { busy, errorMessage, esc, failure, icon, loading, render, toast, navId, stale } from '../ui';
 import { reviewQueue, setReviewQueue } from './today';
